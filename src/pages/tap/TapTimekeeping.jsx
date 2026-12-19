@@ -1,6 +1,8 @@
 import { useOutletContext } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { callFunction } from '@/api/server';
+import { localDate } from '@/lib/dates';
 import { Clock, LogIn, LogOut, CheckCircle2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -32,7 +34,7 @@ export default function TapTimekeeping() {
   const [working, setWorking] = useState(false);
   const [elapsed, setElapsed] = useState('00:00:00');
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDate();
 
   useEffect(() => {
     if (!bid || !email) return;
@@ -43,8 +45,8 @@ export default function TapTimekeeping() {
       const active = allActive[0] || todayData.find(r => r.status === 'activo') || null;
       setTodayRecords(todayData);
       setActiveRecord(active);
-      setLoading(false);
-    });
+    }).catch(err => toast.error(err.message || 'No se pudieron cargar tus fichajes'))
+      .finally(() => setLoading(false));
   }, [bid, email]);
 
   useEffect(() => {
@@ -76,33 +78,35 @@ export default function TapTimekeeping() {
     return () => clearInterval(interval);
   }, [activeRecord]);
 
+  // La hora la pone el servidor: no se puede falsear cambiando la hora del móvil.
   const handleCheckIn = async () => {
     if (!bid) { toast.error('Sin negocio asignado. Contacta con tu responsable.'); return; }
-    if (!email) { toast.error('Error de sesión. Cierra sesión y vuelve a entrar.'); return; }
     setWorking(true);
-    const checkIn = new Date().toISOString();
-    const newRecord = await base44.entities.TimeRecord.create({
-      business_id: bid, employee_email: email,
-      employee_name: profile?.full_name || email,
-      date: today, check_in: checkIn, status: 'activo',
-    });
-    setActiveRecord(newRecord);
-    setTodayRecords(prev => [newRecord, ...prev]);
-    toast.success('¡Entrada registrada!');
-    setWorking(false);
+    try {
+      const { record } = await callFunction('clock', { action: 'in' });
+      setActiveRecord(record);
+      setTodayRecords(prev => prev.some(r => r.id === record.id) ? prev : [record, ...prev]);
+      toast.success('¡Entrada registrada!');
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setWorking(false);
+    }
   };
 
   const handleCheckOut = async () => {
     if (!activeRecord) return;
     setWorking(true);
-    const checkOut = new Date().toISOString();
-    const totalHours = parseFloat(((Date.now() - new Date(activeRecord.check_in).getTime()) / 3600000).toFixed(2));
-    await base44.entities.TimeRecord.update(activeRecord.id, { check_out: checkOut, total_hours: totalHours, status: 'completado' });
-    const completedRecord = { ...activeRecord, check_out: checkOut, total_hours: totalHours, status: 'completado' };
-    setActiveRecord(null);
-    setTodayRecords(prev => prev.map(r => r.id === activeRecord.id ? completedRecord : r));
-    toast.success('¡Salida registrada!');
-    setWorking(false);
+    try {
+      const { record } = await callFunction('clock', { action: 'out' });
+      setActiveRecord(null);
+      setTodayRecords(prev => prev.map(r => r.id === record.id ? record : r));
+      toast.success('¡Salida registrada!');
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setWorking(false);
+    }
   };
 
   const dateLabel = format(new Date(), "EEEE d 'de' MMMM", { locale: es });

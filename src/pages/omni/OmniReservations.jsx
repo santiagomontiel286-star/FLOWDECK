@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { localDate } from '@/lib/dates';
 import { useOutletContext } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useI18n } from '@/lib/i18nContext';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -46,7 +47,7 @@ export default function OmniReservations() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['reservations', bid] }),
   });
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDate();
   const todayRes = reservations.filter(r => r.date?.startsWith(today));
 
   return (

@@ -51,22 +51,29 @@
   "rls": {
     "create": {
       "data.business_id": {
-        "$in": "{{user.data.business_ids}}"
+        "$in": "{{user.data.manager_business_ids}}"
       }
     },
     "read": {
-      "data.business_id": {
-        "$in": "{{user.data.business_ids}}"
-      }
+      "$or": [
+        {
+          "data.business_id": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        },
+        {
+          "data.employee_email": "{{user.email}}"
+        }
+      ]
     },
     "update": {
       "data.business_id": {
-        "$in": "{{user.data.business_ids}}"
+        "$in": "{{user.data.manager_business_ids}}"
       }
     },
     "delete": {
       "data.business_id": {
-        "$in": "{{user.data.business_ids}}"
+        "$in": "{{user.data.manager_business_ids}}"
       }
     }
   }

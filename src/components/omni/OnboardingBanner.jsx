@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { CheckCircle2, Circle, Users, Package, Banknote, X, ChevronRight } from 'lucide-react';
+import { callFunction } from '@/api/server';
+import { CheckCircle2, Users, Package, Banknote, X, ChevronRight } from 'lucide-react';
 
 const STEPS = [
   {
@@ -44,12 +45,12 @@ export default function OnboardingBanner({ bid }) {
   useEffect(() => {
     if (!bid) return;
     Promise.all([
-      base44.entities.UserProfile.filter({ primary_business_id: bid }),
+      callFunction('teamMember', { action: 'list', business_id: bid }).then(r => r.members || []).catch(() => []),
       base44.entities.Product.filter({ business_id: bid }),
       base44.entities.CashControl.filter({ business_id: bid }),
     ]).then(([profiles, products, cashControls]) => {
       setCompleted({
-        team: profiles.length > 0,
+        team: profiles.length > 1, // además de uno mismo
         inventory: products.length > 0,
         cash: cashControls.length > 0,
       });

@@ -1,7 +1,7 @@
 import { useOutletContext } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Plus, Search, Phone, Mail, User, Edit2, Truck, X, Package } from 'lucide-react';
+import { Plus, Search, Phone, Mail, User, Truck, X, Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -28,14 +28,21 @@ function SupplierModal({ supplier, businessId, products, onClose, onSaved }) {
   const handleSave = async () => {
     if (!form.name) return toast.error('El nombre es obligatorio');
     setSaving(true);
-    if (supplier?.id) {
-      await base44.entities.Supplier.update(supplier.id, { ...form, business_id: businessId });
-    } else {
-      await base44.entities.Supplier.create({ ...form, business_id: businessId });
+    try {
+      const { id: _id, created_date: _c, updated_date: _u, created_by: _cb, created_by_id: _cbi, ...data } = form;
+      if (supplier?.id) {
+        await base44.entities.Supplier.update(supplier.id, { ...data, business_id: businessId });
+      } else {
+        await base44.entities.Supplier.create({ ...data, business_id: businessId });
+      }
+      toast.success(supplier ? 'Proveedor actualizado' : 'Proveedor creado');
+      onSaved();
+      onClose();
+    } catch (err) {
+      toast.error(err.message || 'No se pudo guardar el proveedor');
+    } finally {
+      setSaving(false);
     }
-    toast.success(supplier ? 'Proveedor actualizado' : 'Proveedor creado');
-    onSaved();
-    onClose();
   };
 
   return (
@@ -129,16 +136,21 @@ export default function OmniSuppliers() {
     ]).then(([s, p]) => {
       setSuppliers(s);
       setProducts(p);
-      setLoading(false);
-    });
+    }).catch(err => toast.error(err.message || 'No se pudieron cargar los proveedores'))
+      .finally(() => setLoading(false));
   };
 
   useEffect(() => { load(); }, [bid]);
 
   const handleDelete = async (id) => {
-    await base44.entities.Supplier.delete(id);
-    setSuppliers(prev => prev.filter(s => s.id !== id));
-    toast.success('Proveedor eliminado');
+    if (!window.confirm('¿Eliminar este proveedor?')) return;
+    try {
+      await base44.entities.Supplier.delete(id);
+      setSuppliers(prev => prev.filter(s => s.id !== id));
+      toast.success('Proveedor eliminado');
+    } catch (err) {
+      toast.error(err.message || 'No se pudo eliminar el proveedor');
+    }
   };
 
   const productMap = {};

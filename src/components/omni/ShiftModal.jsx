@@ -1,17 +1,19 @@
 import { useState } from 'react';
+import { localDate } from '@/lib/dates';
 import { base44 } from '@/api/base44Client';
 import { X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
+import TeamMemberPicker from '@/components/omni/TeamMemberPicker';
 
 export default function ShiftModal({ businessId, defaultDate, onClose, onSaved }) {
   const [form, setForm] = useState({
     business_id: businessId,
     employee_email: '',
     employee_name: '',
-    date: defaultDate || new Date().toISOString().split('T')[0],
+    date: defaultDate || localDate(),
     start_time: '09:00',
     end_time: '17:00',
     role_label: '',
@@ -23,12 +25,19 @@ export default function ShiftModal({ businessId, defaultDate, onClose, onSaved }
   const set = (k, v) => setForm(prev => ({ ...prev, [k]: v }));
 
   const handleSave = async () => {
-    if (!form.employee_email || !form.date) return toast.error('Email y fecha son obligatorios');
+    if (!form.employee_email || !form.date) return toast.error('Empleado y fecha son obligatorios');
+    if (!form.start_time || !form.end_time) return toast.error('Indica la hora de inicio y fin');
     setSaving(true);
-    await base44.entities.Shift.create(form);
-    toast.success('Turno creado correctamente');
-    onSaved();
-    onClose();
+    try {
+      await base44.entities.Shift.create({ ...form, business_id: businessId });
+      toast.success('Turno creado correctamente');
+      onSaved();
+      onClose();
+    } catch (err) {
+      toast.error(err.message || 'No se pudo crear el turno');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -39,9 +48,15 @@ export default function ShiftModal({ businessId, defaultDate, onClose, onSaved }
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X className="w-5 h-5" /></button>
         </div>
         <div className="px-6 py-5 space-y-4">
+          <div>
+            <Label className="text-xs text-muted-foreground mb-1.5 block">Empleado *</Label>
+            <TeamMemberPicker
+              businessId={businessId}
+              value={form.employee_email}
+              onChange={(email, name) => setForm(prev => ({ ...prev, employee_email: email, employee_name: name }))}
+            />
+          </div>
           {[
-            { label: 'Email del empleado *', key: 'employee_email', type: 'email' },
-            { label: 'Nombre', key: 'employee_name', type: 'text' },
             { label: 'Fecha *', key: 'date', type: 'date' },
             { label: 'Hora inicio', key: 'start_time', type: 'time' },
             { label: 'Hora fin', key: 'end_time', type: 'time' },

@@ -1,0 +1,40 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "business_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Negocios a los que pertenece (lo mantiene el servidor; lo usan las reglas de acceso)",
+      "rls": {
+        "write": false
+      }
+    },
+    "manager_business_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Negocios que gestiona como jefe/manager (lo mantiene el servidor)",
+      "rls": {
+        "write": false
+      }
+    },
+    "app_role": {
+      "type": "string",
+      "enum": [
+        "jefe",
+        "manager",
+        "trabajador"
+      ],
+      "description": "Rol en la app (lo mantiene el servidor)",
+      "rls": {
+        "write": false
+      }
+    }
+  }
+}

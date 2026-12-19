@@ -1,52 +1,33 @@
+import { parseServerDate } from '@/lib/dates';
 import { useState, useEffect, useRef } from 'react';
-import { base44 } from '@/api/base44Client';
-import { MessageSquare, X, Send, ChevronDown } from 'lucide-react';
+import { useChat, MANAGER_CHANNELS as CHANNELS, CHANNEL_LABELS } from '@/lib/useChat';
+import { MessageSquare, X, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { format } from 'date-fns';
 
-const CHANNELS = ['general', 'kitchen', 'bar', 'management'];
-
 export default function OmniChatPanel({ profile }) {
   const [open, setOpen] = useState(false);
   const [channel, setChannel] = useState('general');
-  const [messages, setMessages] = useState([]);
   const [text, setText] = useState('');
-  const [user, setUser] = useState(null);
   const [unread, setUnread] = useState(0);
   const bottomRef = useRef(null);
   const bid = profile?.primary_business_id;
-
-  useEffect(() => { base44.auth.me().then(setUser); }, []);
-
-  useEffect(() => {
-    if (!bid) return;
-    base44.entities.Message.filter({ business_id: bid, channel }, 'created_date', 50).then(setMessages);
-    const unsub = base44.entities.Message.subscribe((event) => {
-      if (event.data?.business_id !== bid || event.data?.channel !== channel) return;
-      if (event.type === 'create') {
-        setMessages(prev => [...prev, event.data]);
-        if (!open) setUnread(u => u + 1);
-      }
-    });
-    return unsub;
-  }, [bid, channel, open]);
+  const openRef = useRef(open);
+  openRef.current = open;
+  const { messages, send, sending, isMine } = useChat(bid, channel, {
+    senderName: profile?.full_name,
+    onIncoming: () => { if (!openRef.current) setUnread(u => u + 1); },
+  });
 
   useEffect(() => {
     if (open) { setUnread(0); bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }
   }, [open, messages]);
 
   const sendMessage = async () => {
-    if (!text.trim() || !user) return;
-    await base44.entities.Message.create({
-      sender_email: user.email,
-      sender_name: user.full_name || user.email,
-      content: text.trim(),
-      channel,
-      business_id: bid,
-    });
-    setText('');
+    if (sending) return;
+    if (await send(text)) setText('');
   };
 
   return (
@@ -66,7 +47,7 @@ export default function OmniChatPanel({ profile }) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {CHANNELS.map(c => <SelectItem key={c} value={c} className="text-xs">#{c}</SelectItem>)}
+                  {CHANNELS.map(c => <SelectItem key={c} value={c} className="text-xs">#{CHANNEL_LABELS[c] || c}</SelectItem>)}
                 </SelectContent>
               </Select>
               <button onClick={() => setOpen(false)} className="text-muted-foreground hover:text-foreground transition-colors">
@@ -78,21 +59,21 @@ export default function OmniChatPanel({ profile }) {
           {/* Messages */}
           <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-0">
             {messages.map((m, i) => {
-              const isMe = m.sender_email === user?.email;
+              const isMe = isMine(m);
               return (
-                <div key={i} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
+                <div key={m.id || i} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
                   <div className={`max-w-[80%] rounded-2xl px-3 py-2 ${isMe ? 'bg-primary text-primary-foreground' : 'bg-muted border border-border'}`}>
                     {!isMe && <p className="text-xs font-semibold mb-0.5 opacity-70">{m.sender_name}</p>}
                     <p className="text-sm">{m.content}</p>
                     <p className={`text-[10px] mt-0.5 ${isMe ? 'text-primary-foreground/60' : 'text-muted-foreground'}`}>
-                      {m.created_date ? format(new Date(m.created_date), 'HH:mm') : ''}
+                      {parseServerDate(m.created_date) ? format(parseServerDate(m.created_date), 'HH:mm') : ''}
                     </p>
                   </div>
                 </div>
               );
             })}
             {messages.length === 0 && (
-              <p className="text-xs text-muted-foreground text-center py-8">Sin mensajes en #{channel}</p>
+              <p className="text-xs text-muted-foreground text-center py-8">Sin mensajes en #{CHANNEL_LABELS[channel] || channel}</p>
             )}
             <div ref={bottomRef} />
           </div>
@@ -106,7 +87,7 @@ export default function OmniChatPanel({ profile }) {
               onKeyDown={e => e.key === 'Enter' && sendMessage()}
               className="h-9 text-sm"
             />
-            <Button size="icon" onClick={sendMessage} disabled={!text.trim()} className="h-9 w-9 shrink-0">
+            <Button size="icon" onClick={sendMessage} disabled={!text.trim() || sending} className="h-9 w-9 shrink-0">
               <Send className="w-4 h-4" />
             </Button>
           </div>

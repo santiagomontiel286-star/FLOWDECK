@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { callFunction } from '@/api/server';
 import { X, Search, UserCheck, User } from 'lucide-react';
 import MemberPerformanceTab from '@/components/omni/MemberPerformanceTab';
 import { Input } from '@/components/ui/input';
@@ -10,13 +10,14 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
-export default function TeamMemberModal({ member, businessId, onClose, onSaved }) {
+export default function TeamMemberModal({ member, businessId, currentProfile, onClose, onSaved }) {
   const [activeTab, setActiveTab] = useState('datos');
   const [form, setForm] = useState(member || {
     user_email: '', full_name: '', phone: '',
-    app_role: 'trabajador', primary_business_id: businessId,
-    business_ids: [businessId], hourly_rate: '', notes: '',
+    app_role: 'trabajador', hourly_rate: '', notes: '',
   });
+  const isJefe = currentProfile?.app_role === 'jefe';
+  const isSelf = !!member && member.user_email === currentProfile?.user_email;
   const [saving, setSaving] = useState(false);
   // For new member: search among existing unassigned profiles
   const [searchEmail, setSearchEmail] = useState('');
@@ -26,39 +27,55 @@ export default function TeamMemberModal({ member, businessId, onClose, onSaved }
   const set = (k, v) => setForm(prev => ({ ...prev, [k]: v }));
 
   const handleSearch = async () => {
-    if (!searchEmail) return;
+    const email = searchEmail.trim().toLowerCase();
+    if (!email) return;
     setSearching(true);
-    const results = await base44.entities.UserProfile.filter({ user_email: searchEmail.trim().toLowerCase() });
-    setSearching(false);
-    if (results.length > 0) {
-      const p = results[0];
-      setFound(p);
-      setForm({ ...p, business_ids: [...(p.business_ids || []), businessId], primary_business_id: businessId });
-      toast.success(`Perfil encontrado: ${p.full_name || p.user_email}`);
-    } else {
-      setFound(null);
-      setForm(prev => ({ ...prev, user_email: searchEmail.trim().toLowerCase() }));
-      toast.info('No hay perfil existente. Se creará uno nuevo.');
+    try {
+      const res = await callFunction('teamMember', { action: 'lookup', business_id: businessId, email });
+      if (res.exists) {
+        if (!res.assignable) {
+          setFound(null);
+          toast.error(res.reason || 'No puedes añadir a esta persona');
+          return;
+        }
+        setFound(res);
+        setForm(prev => ({ ...prev, user_email: res.email, full_name: res.full_name || prev.full_name }));
+        toast.success(res.already_member ? 'Ya forma parte de este equipo' : `Perfil encontrado: ${res.full_name || res.email}`);
+      } else {
+        setFound(null);
+        setForm(prev => ({ ...prev, user_email: email }));
+        toast.info('Todavía no ha entrado en la app. Se le dará acceso al iniciar sesión con ese email.');
+      }
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSearching(false);
     }
   };
 
   const handleSave = async () => {
-    if (!form.user_email) return toast.error('El email es obligatorio');
+    const email = (form.user_email || '').trim().toLowerCase();
+    if (!email) return toast.error('El email es obligatorio');
     setSaving(true);
-    const data = {
-      ...form,
-      hourly_rate: form.hourly_rate ? parseFloat(form.hourly_rate) : undefined,
-      business_ids: [...new Set([...(form.business_ids || []), businessId])],
-      primary_business_id: businessId,
-    };
-    if (member?.id || found?.id) {
-      await base44.entities.UserProfile.update(member?.id || found.id, data);
-    } else {
-      await base44.entities.UserProfile.create(data);
+    try {
+      await callFunction('teamMember', {
+        action: 'save',
+        business_id: businessId,
+        email,
+        full_name: form.full_name,
+        phone: form.phone,
+        app_role: form.app_role,
+        hourly_rate: form.hourly_rate,
+        notes: form.notes,
+      });
+      toast.success(member ? 'Ficha actualizada' : 'Miembro añadido al equipo');
+      onSaved();
+      onClose();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
     }
-    toast.success(member ? 'Ficha actualizada' : 'Miembro añadido al equipo');
-    onSaved();
-    onClose();
   };
 
   return (
@@ -129,7 +146,7 @@ export default function TeamMemberModal({ member, businessId, onClose, onSaved }
             <div className="space-y-3">
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Email *</Label>
-                <Input type="email" value={form.user_email ?? ''} onChange={e => set('user_email', e.target.value)} disabled={!!found} />
+                <Input type="email" value={form.user_email ?? ''} onChange={e => set('user_email', e.target.value)} disabled={!!found || !!member} />
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Nombre completo</Label>
@@ -148,13 +165,13 @@ export default function TeamMemberModal({ member, businessId, onClose, onSaved }
             <div className="space-y-3">
               <div>
                 <Label className="text-xs text-muted-foreground mb-1.5 block">Rol en la app</Label>
-                <Select value={form.app_role} onValueChange={v => set('app_role', v)}>
+                <Select value={form.app_role} onValueChange={v => set('app_role', v)} disabled={isSelf || (!isJefe && member && member.app_role !== 'trabajador')}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="jefe">Jefe / Owner</SelectItem>
-                    <SelectItem value="manager">Manager / Encargado</SelectItem>
+                    <SelectItem value="jefe" disabled={!isJefe}>Jefe / Owner</SelectItem>
+                    <SelectItem value="manager" disabled={!isJefe}>Manager / Encargado</SelectItem>
                     <SelectItem value="trabajador">Trabajador</SelectItem>
                   </SelectContent>
                 </Select>

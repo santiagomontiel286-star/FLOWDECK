@@ -11,7 +11,7 @@
     },
     "items": {
       "type": "array",
-      "description": "L\u00edneas de venta: [{product_id, product_name, qty, sell_price, cost_price, cogs}]",
+      "description": "Líneas de venta: [{product_id, product_name, qty, sell_price, cost_price, cogs}]",
       "items": {
         "type": "object"
       }
@@ -22,7 +22,7 @@
     },
     "total_cogs": {
       "type": "number",
-      "description": "Costo de mercanc\u00eda vendida en este ticket"
+      "description": "Costo de mercancía vendida en este ticket"
     },
     "gross_margin": {
       "type": "number",
@@ -51,25 +51,13 @@
     "total_revenue"
   ],
   "rls": {
-    "create": {
-      "data.business_id": {
-        "$in": "{{user.data.business_ids}}"
-      }
-    },
+    "create": false,
     "read": {
       "data.business_id": {
-        "$in": "{{user.data.business_ids}}"
+        "$in": "{{user.data.manager_business_ids}}"
       }
     },
-    "update": {
-      "user_condition": {
-        "role": "admin"
-      }
-    },
-    "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
-    }
+    "update": false,
+    "delete": false
   }
 }

@@ -33,10 +33,22 @@ export default function ProductModal({ product, businessId, onClose, onSaved }) 
           payload[k] = Number(v);
         }
       });
+      for (const k of Object.keys(payload)) {
+        if (typeof payload[k] === 'number' && (!Number.isFinite(payload[k]) || payload[k] < 0)) {
+          throw new Error(`Valor no válido en ${k}`);
+        }
+      }
+      // Campos internos que no se editan desde aquí.
+      ['id', 'created_date', 'updated_date', 'created_by', 'created_by_id', 'estado_alerta',
+        'last_opened_at', 'last_opened_by', 'last_scanned_at', 'last_scanned_by'].forEach(k => delete payload[k]);
       if (product?.id) {
+        // El stock solo cambia con "Ajustar stock", que deja registro del movimiento.
+        delete payload.stock_sellado;
+        delete payload.stock_en_uso;
         await base44.entities.Product.update(product.id, payload);
       } else {
-        await base44.entities.Product.create(payload);
+        const total = (payload.stock_sellado || 0) + (payload.stock_en_uso || 0);
+        await base44.entities.Product.create({ ...payload, estado_alerta: total < (payload.min_stock ?? 5) });
       }
       toast.success(product ? 'Producto actualizado' : 'Producto creado');
       onSaved();
@@ -61,8 +73,11 @@ export default function ProductModal({ product, businessId, onClose, onSaved }) 
             { label: 'SKU / Código', key: 'sku', type: 'text' },
             { label: 'Categoría', key: 'category', type: 'text' },
             { label: 'Unidad (uds, kg, L...)', key: 'unit', type: 'text' },
-            { label: 'Stock sellado (almacén)', key: 'stock_sellado', type: 'number' },
-            { label: 'Stock en uso (cocina/servicio)', key: 'stock_en_uso', type: 'number' },
+            // El stock de un producto existente se cambia con "Ajustar stock" (queda registrado).
+            ...(product?.id ? [] : [
+              { label: 'Stock sellado inicial (almacén)', key: 'stock_sellado', type: 'number' },
+              { label: 'Stock en uso inicial (cocina/servicio)', key: 'stock_en_uso', type: 'number' },
+            ]),
             { label: 'Stock mínimo', key: 'min_stock', type: 'number' },
             { label: 'Stock máximo (para reposición)', key: 'max_stock', type: 'number' },
             { label: 'Precio coste (€)', key: 'cost_price', type: 'number' },
@@ -73,6 +88,8 @@ export default function ProductModal({ product, businessId, onClose, onSaved }) 
               <Label className="mb-1.5 block">{f.label}</Label>
               <Input
                 type={f.type}
+                min={f.type === 'number' ? 0 : undefined}
+                step={f.type === 'number' ? 'any' : undefined}
                 value={form[f.key] ?? ''}
                 onChange={e => set(f.key, f.type === 'number' ? e.target.value : e.target.value)}
               />

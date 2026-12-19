@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { localDate, serverLocalDay } from '@/lib/dates';
 import { useOutletContext } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -6,7 +7,6 @@ import { useI18n } from '@/lib/i18nContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Plus, TrendingUp, TrendingDown, DollarSign } from 'lucide-react';
@@ -36,8 +36,8 @@ export default function OmniFinance() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['transactions', bid] }); setOpen(false); setForm({ type: 'income', amount: '', description: '', category: 'sales', payment_method: 'cash' }); },
   });
 
-  const today = new Date().toISOString().split('T')[0];
-  const todayTx = transactions.filter(tx => tx.created_date?.startsWith(today));
+  const today = localDate();
+  const todayTx = transactions.filter(tx => serverLocalDay(tx.created_date) === today);
   const totalIncome = todayTx.filter(tx => tx.type === 'income').reduce((s, tx) => s + (tx.amount || 0), 0);
   const totalExpense = todayTx.filter(tx => tx.type === 'expense').reduce((s, tx) => s + (tx.amount || 0), 0);
   const netProfit = totalIncome - totalExpense;

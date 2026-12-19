@@ -3,13 +3,22 @@
   "type": "object",
   "properties": {
     "recipient_email": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "update": false
+      }
     },
     "title": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "update": false
+      }
     },
     "message": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "update": false
+      }
     },
     "type": {
       "type": "string",
@@ -20,14 +29,20 @@
         "task_assigned",
         "general"
       ],
-      "default": "general"
+      "default": "general",
+      "rls": {
+        "update": false
+      }
     },
     "read": {
       "type": "boolean",
       "default": false
     },
     "link": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "update": false
+      }
     }
   },
   "required": [
@@ -36,9 +51,7 @@
     "message"
   ],
   "rls": {
-    "create": {
-      "data.recipient_email": "{{user.email}}"
-    },
+    "create": false,
     "read": {
       "data.recipient_email": "{{user.email}}"
     },

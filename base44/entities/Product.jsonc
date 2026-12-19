@@ -11,7 +11,7 @@
     },
     "sku": {
       "type": "string",
-      "description": "SKU o c\u00f3digo de barras"
+      "description": "SKU o código de barras"
     },
     "category": {
       "type": "string"
@@ -23,7 +23,7 @@
     "stock_sellado": {
       "type": "number",
       "default": 0,
-      "description": "Unidades cerradas/en almac\u00e9n sin abrir"
+      "description": "Unidades cerradas/en almacén sin abrir"
     },
     "stock_en_uso": {
       "type": "number",
@@ -33,11 +33,11 @@
     "min_stock": {
       "type": "number",
       "default": 5,
-      "description": "Punto de pedido m\u00ednimo (stock total)"
+      "description": "Punto de pedido mínimo (stock total)"
     },
     "max_stock": {
       "type": "number",
-      "description": "Stock m\u00e1ximo para c\u00e1lculo de reposici\u00f3n"
+      "description": "Stock máximo para cálculo de reposición"
     },
     "estado_alerta": {
       "type": "boolean",
@@ -52,7 +52,14 @@
       "type": "string"
     },
     "cost_price": {
-      "type": "number"
+      "type": "number",
+      "rls": {
+        "read": {
+          "data.business_id": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        }
+      }
     },
     "sell_price": {
       "type": "number"
@@ -62,7 +69,7 @@
     },
     "location": {
       "type": "string",
-      "description": "Ubicaci\u00f3n en almac\u00e9n"
+      "description": "Ubicación en almacén"
     },
     "image_url": {
       "type": "string"
@@ -82,5 +89,27 @@
   "required": [
     "business_id",
     "name"
-  ]
+  ],
+  "rls": {
+    "create": {
+      "data.business_id": {
+        "$in": "{{user.data.manager_business_ids}}"
+      }
+    },
+    "read": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "update": {
+      "data.business_id": {
+        "$in": "{{user.data.manager_business_ids}}"
+      }
+    },
+    "delete": {
+      "data.business_id": {
+        "$in": "{{user.data.manager_business_ids}}"
+      }
+    }
+  }
 }

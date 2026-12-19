@@ -1,6 +1,7 @@
+import { parseServerDate } from '@/lib/dates';
 import { useState, useEffect, useRef } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
+import { useChat, WORKER_CHANNELS, MANAGER_CHANNELS, CHANNEL_LABELS } from '@/lib/useChat';
 import { Send } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -13,40 +14,20 @@ const S = {
   textMuted: '#A0A0A0',
 };
 
-const CHANNELS = ['general', 'cocina', 'barra'];
-
 export default function TapChat() {
   const { profile } = useOutletContext();
   const bid = profile?.primary_business_id;
-  const [messages, setMessages] = useState([]);
   const [channel, setChannel] = useState('general');
   const [text, setText] = useState('');
-  const [user, setUser] = useState(null);
   const bottomRef = useRef(null);
-
-  useEffect(() => { base44.auth.me().then(setUser); }, []);
-
-  useEffect(() => {
-    if (!bid) return;
-    base44.entities.Message.filter({ business_id: bid, channel }, 'created_date', 50).then(setMessages);
-    const unsub = base44.entities.Message.subscribe((event) => {
-      if (event.data?.business_id !== bid || event.data?.channel !== channel) return;
-      if (event.type === 'create') setMessages(prev => [...prev, event.data]);
-    });
-    return unsub;
-  }, [bid, channel]);
+  const CHANNELS = ['jefe', 'manager'].includes(profile?.app_role) ? MANAGER_CHANNELS : WORKER_CHANNELS;
+  const { messages, send: sendChat, sending, isMine } = useChat(bid, channel, { senderName: profile?.full_name });
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
   const send = async () => {
-    if (!text.trim() || !user) return;
-    await base44.entities.Message.create({
-      sender_email: user.email,
-      sender_name: profile?.full_name || user.email,
-      content: text.trim(),
-      channel, business_id: bid,
-    });
-    setText('');
+    if (sending) return;
+    if (await sendChat(text)) setText('');
   };
 
   return (
@@ -69,7 +50,7 @@ export default function TapChat() {
               border: `1px solid ${channel === c ? 'transparent' : S.border}`,
             }}
           >
-            #{c}
+            #{CHANNEL_LABELS[c] || c}
           </button>
         ))}
       </div>
@@ -78,13 +59,13 @@ export default function TapChat() {
       <div style={{ flex: 1, overflowY: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         {messages.length === 0 && (
           <p style={{ fontSize: 13, color: S.textMuted, textAlign: 'center', padding: '48px 0' }}>
-            Sin mensajes en #{channel}
+            Sin mensajes en #{CHANNEL_LABELS[channel] || channel}
           </p>
         )}
         {messages.map((m, i) => {
-          const isMe = m.sender_email === user?.email;
+          const isMe = isMine(m);
           return (
-            <div key={i} style={{ display: 'flex', justifyContent: isMe ? 'flex-end' : 'flex-start' }}>
+            <div key={m.id || i} style={{ display: 'flex', justifyContent: isMe ? 'flex-end' : 'flex-start' }}>
               <div style={{
                 maxWidth: '78%', borderRadius: 14,
                 padding: '9px 13px',
@@ -98,7 +79,7 @@ export default function TapChat() {
                 )}
                 <p style={{ fontSize: 13, lineHeight: 1.5, color: isMe ? '#FFF' : S.text }}>{m.content}</p>
                 <p style={{ fontSize: 9, marginTop: 4, color: isMe ? 'rgba(255,255,255,0.40)' : S.textMuted }}>
-                  {m.created_date ? format(new Date(m.created_date), 'HH:mm') : ''}
+                  {parseServerDate(m.created_date) ? format(parseServerDate(m.created_date), 'HH:mm') : ''}
                 </p>
               </div>
             </div>
@@ -126,7 +107,7 @@ export default function TapChat() {
         />
         <button
           onClick={send}
-          disabled={!text.trim()}
+          disabled={!text.trim() || sending}
           style={{
             width: 38, height: 38, borderRadius: 8, flexShrink: 0,
             background: text.trim() ? S.text : '#E8E8E8',

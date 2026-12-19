@@ -34,5 +34,77 @@
     "sender_name",
     "content",
     "channel"
-  ]
+  ],
+  "rls": {
+    "create": {
+      "$and": [
+        {
+          "$or": [
+            {
+              "$and": [
+                {
+                  "data.business_id": {
+                    "$in": "{{user.data.business_ids}}"
+                  }
+                },
+                {
+                  "data.channel": {
+                    "$nin": [
+                      "management"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "data.business_id": {
+                "$in": "{{user.data.manager_business_ids}}"
+              }
+            }
+          ]
+        },
+        {
+          "data.sender_email": "{{user.email}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "data.business_id": {
+                "$in": "{{user.data.business_ids}}"
+              }
+            },
+            {
+              "data.channel": {
+                "$nin": [
+                  "management"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "data.business_id": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        }
+      ]
+    },
+    "update": false,
+    "delete": {
+      "$or": [
+        {
+          "data.business_id": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        },
+        {
+          "data.sender_email": "{{user.email}}"
+        }
+      ]
+    }
+  }
 }

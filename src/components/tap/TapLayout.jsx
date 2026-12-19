@@ -1,7 +1,11 @@
-import { Outlet, Link, useLocation } from 'react-router-dom';
+import { useState } from 'react';
+import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { Home, Package, Calendar, Clock, MessageSquare, ArrowLeft, LogOut, Hourglass } from 'lucide-react';
 import { useUserProfile } from '@/lib/useUserProfile';
 import { base44 } from '@/api/base44Client';
+import StatusScreen from '@/components/shared/StatusScreen';
+import CreateBusinessForm from '@/components/shared/CreateBusinessForm';
+import { Button } from '@/components/ui/button';
 
 const S = {
   bg: '#F7F7F5',
@@ -25,7 +29,9 @@ const NAV = [
 
 export default function TapLayout() {
   const location = useLocation();
-  const { profile, loading } = useUserProfile();
+  const navigate = useNavigate();
+  const { profile, loading, error, refresh } = useUserProfile();
+  const [creatingBusiness, setCreatingBusiness] = useState(false);
 
   if (loading) {
     return (
@@ -45,7 +51,25 @@ export default function TapLayout() {
     );
   }
 
-  const isPending = profile && !profile.primary_business_id;
+  if (error || !profile) {
+    return (
+      <StatusScreen title="No se pudo cargar tu perfil" message={error?.message || 'Revisa tu conexión e inténtalo de nuevo.'}>
+        <Button onClick={refresh}>Reintentar</Button>
+      </StatusScreen>
+    );
+  }
+
+  if (creatingBusiness) {
+    return (
+      <StatusScreen title="Crea tu negocio" message="Serás el jefe del negocio y podrás invitar a tu equipo.">
+        <div className="bg-white border rounded-2xl p-5">
+          <CreateBusinessForm onCancel={() => setCreatingBusiness(false)} onCreated={() => navigate('/omni')} />
+        </div>
+      </StatusScreen>
+    );
+  }
+
+  const isPending = !profile.primary_business_id;
   if (isPending) {
     return (
       <div style={{
@@ -72,6 +96,15 @@ export default function TapLayout() {
           Dile a tu responsable que busque tu email{' '}
           <span style={{ color: S.textSub, fontWeight: 500 }}>{profile.user_email}</span> en la sección de Equipo.
         </p>
+        <button
+          onClick={() => setCreatingBusiness(true)}
+          style={{
+            fontSize: 13, fontWeight: 600, color: '#FFF', background: S.text,
+            border: 'none', borderRadius: 8, padding: '10px 16px', cursor: 'pointer', marginBottom: 16,
+          }}
+        >
+          ¿Eres el dueño? Crea tu negocio
+        </button>
         <button
           onClick={() => base44.auth.logout('/')}
           style={{
@@ -142,7 +175,7 @@ export default function TapLayout() {
 
       {/* Content */}
       <div style={{ flex: 1, overflowY: 'auto' }}>
-        <Outlet context={{ profile }} />
+        <Outlet context={{ profile, refreshProfile: refresh }} />
       </div>
 
       {/* Bottom Nav */}

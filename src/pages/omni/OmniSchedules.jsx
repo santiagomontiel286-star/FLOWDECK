@@ -1,6 +1,7 @@
 import { useOutletContext } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { toast } from 'sonner';
 import { Plus, ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { addDays, startOfWeek, format, isSameDay } from 'date-fns';
@@ -23,13 +24,14 @@ export default function OmniSchedules() {
     if (!bid) return;
     const from = format(weekStart, 'yyyy-MM-dd');
     const to = format(addDays(weekStart, 6), 'yyyy-MM-dd');
-    base44.entities.Shift.filter({ business_id: bid }).then(data => {
-      const week = data.filter(s => s.date >= from && s.date <= to);
-      setShifts(week);
-      const emails = [...new Set(week.map(s => s.employee_email))];
-      setEmployees(emails);
-      setLoading(false);
-    });
+    base44.entities.Shift.filter({ business_id: bid }, '-date', 500)
+      .then(data => {
+        const week = data.filter(s => s.date >= from && s.date <= to);
+        setShifts(week);
+        setEmployees([...new Set(week.map(s => s.employee_email))]);
+      })
+      .catch(err => toast.error(err.message || 'No se pudieron cargar los turnos'))
+      .finally(() => setLoading(false));
   };
 
   useEffect(() => { loadShifts(); }, [bid, weekStart]);

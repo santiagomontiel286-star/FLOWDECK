@@ -4,7 +4,7 @@
  * Registra fecha/hora de apertura para control de frescura
  */
 import { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { callFunction } from '@/api/server';
 import { Unlock, Loader2, AlertTriangle } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
-export default function OpenDialog({ open, product, bid, onClose, onSaved }) {
+export default function OpenDialog({ open, product, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
 
   if (!product) return null;
@@ -21,45 +21,16 @@ export default function OpenDialog({ open, product, bid, onClose, onSaved }) {
   const confirm = async () => {
     if (!canOpen) return;
     setSaving(true);
-    const nowIso = new Date().toISOString();
-    const newSellado = (product.stock_sellado || 0) - 1;
-    const newEnUso  = (product.stock_en_uso  || 0) + 1;
-    const total = newSellado + newEnUso;
-    const estado_alerta = total < (product.min_stock || 0);
-    const user = await base44.auth.me();
-
-    await Promise.all([
-      base44.entities.Product.update(product.id, {
-        stock_sellado: newSellado,
-        stock_en_uso: newEnUso,
-        estado_alerta,
-        last_opened_at: nowIso,
-        last_opened_by: user.email,
-      }),
-      base44.entities.StockMovement.create({
-        business_id: bid,
-        product_id: product.id,
-        product_name: product.name,
-        type: 'ajuste',
-        quantity: 1,
-        previous_stock: product.stock_sellado || 0,
-        new_stock: newSellado,
-        performed_by: user.email,
-        notes: `FLUJO B - Apertura | sellado→en uso | ${format(new Date(nowIso), "dd/MM/yy HH:mm", { locale: es })}`,
-      }),
-    ]);
-
-    if (estado_alerta) {
-      const existing = await base44.entities.StockAlert.filter({ product_id: product.id, status: 'activa' });
-      if (existing.length === 0) {
-        await base44.entities.StockAlert.create({ business_id: bid, product_id: product.id, product_name: product.name, current_stock: total, min_stock: product.min_stock, status: 'activa' });
-      }
+    try {
+      const { product: updated } = await callFunction('stockOperation', { action: 'apertura', product_id: product.id });
+      toast.success(`🔓 Apertura registrada — "${product.name}" · ${format(new Date(), 'HH:mm', { locale: es })}`);
+      onSaved(updated);
+      onClose();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
     }
-
-    toast.success(`🔓 Apertura registrada — "${product.name}" | Por: ${user.full_name || user.email} | ${format(new Date(nowIso), "HH:mm")}`);
-    onSaved({ ...product, stock_sellado: newSellado, stock_en_uso: newEnUso, estado_alerta, last_opened_at: nowIso });
-    setSaving(false);
-    onClose();
   };
 
   return (

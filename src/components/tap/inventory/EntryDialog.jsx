@@ -7,6 +7,7 @@
  */
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
+import { callFunction } from '@/api/server';
 import { Camera, Plus, X, Loader2, Package, Minus, Search, ChevronDown, Barcode } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -234,37 +235,18 @@ export default function EntryDialog({ open, preset, products, bid, onClose, onSa
     if (!product) return;
     setSaving(true);
     const qtyNum = Math.max(1, parseInt(qty) || 1);
-    const newSellado = (product.stock_sellado || 0) + qtyNum;
-    const estado_alerta = (newSellado + (product.stock_en_uso || 0)) < (product.min_stock || 0);
-
-    await Promise.all([
-      base44.entities.Product.update(product.id, {
-        stock_sellado: newSellado,
-        estado_alerta,
-        last_scanned_at: new Date().toISOString(),
-      }),
-      base44.entities.StockMovement.create({
-        business_id: bid,
-        product_id: product.id,
-        product_name: product.name,
-        type: 'entrada',
-        quantity: qtyNum,
-        previous_stock: product.stock_sellado || 0,
-        new_stock: newSellado,
-      }),
-    ]);
-
-    if (!estado_alerta) {
-      base44.entities.StockAlert.filter({ product_id: product.id, status: 'activa' })
-        .then(alerts => Promise.all(alerts.map(a =>
-          base44.entities.StockAlert.update(a.id, { status: 'resuelta', resolved_at: new Date().toISOString() })
-        ))).catch(() => {});
+    try {
+      const { product: updated } = await callFunction('stockOperation', {
+        action: 'entrada', product_id: product.id, quantity: qtyNum,
+      });
+      toast.success(`✅ +${qtyNum} uds → "${product.name}"`);
+      onSaved(updated);
+      onClose();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
     }
-
-    toast.success(`✅ +${qtyNum} uds → "${product.name}"`);
-    onSaved({ ...product, stock_sellado: newSellado, estado_alerta });
-    setSaving(false);
-    onClose();
   };
 
   const filtered = search.length === 0

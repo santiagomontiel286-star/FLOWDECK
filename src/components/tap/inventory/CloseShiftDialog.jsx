@@ -5,14 +5,14 @@
  * y limpia stock_en_uso para el siguiente turno.
  */
 import { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { callFunction } from '@/api/server';
 import { Moon, Loader2, AlertTriangle, Minus, Plus } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 
-export default function CloseShiftDialog({ open, product, bid, onClose, onSaved }) {
+export default function CloseShiftDialog({ open, product, onClose, onSaved }) {
   const [realStock, setRealStock] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -20,51 +20,32 @@ export default function CloseShiftDialog({ open, product, bid, onClose, onSaved 
 
   const enUso = product.stock_en_uso || 0;
   const sellado = product.stock_sellado || 0;
-  const real = parseInt(realStock) || 0;
+  const real = Math.max(0, parseInt(realStock) || 0);
   const consumed = Math.max(0, enUso - real);
   const newEnUso = Math.max(0, real); // limpia en_uso con el real
   const newTotal = sellado + newEnUso;
   const estado_alerta = newTotal < (product.min_stock || 0);
 
   const confirm = async () => {
-    if (realStock === '') return;
+    if (realStock === '' || real < 0) return;
     setSaving(true);
-    const user = await base44.auth.me();
-
-    await Promise.all([
-      base44.entities.Product.update(product.id, {
-        stock_en_uso: newEnUso,
-        estado_alerta,
-        last_scanned_by: user.email,
-        last_scanned_at: new Date().toISOString(),
-      }),
-      base44.entities.StockMovement.create({
-        business_id: bid,
-        product_id: product.id,
-        product_name: product.name,
-        type: 'ajuste',
-        quantity: consumed,
-        previous_stock: enUso,
-        new_stock: newEnUso,
-        performed_by: user.email,
-        notes: `FLUJO C - Cierre turno | Consumo: ${consumed} | Real ingresado: ${real}`,
-      }),
-    ]);
-
-    if (estado_alerta) {
-      const existing = await base44.entities.StockAlert.filter({ product_id: product.id, status: 'activa' });
-      if (existing.length === 0) {
-        await base44.entities.StockAlert.create({ business_id: bid, product_id: product.id, product_name: product.name, current_stock: newTotal, min_stock: product.min_stock, status: 'activa' });
+    try {
+      const { product: updated } = await callFunction('stockOperation', {
+        action: 'cierre', product_id: product.id, quantity: real,
+      });
+      if (updated?.estado_alerta) {
+        toast.warning(`⚠️ "${product.name}" necesita pedido tras el cierre`);
+      } else {
+        toast.success(`🌙 Cierre registrado — "${product.name}" · consumo ${consumed} uds`);
       }
-      toast.warning(`⚠️ "${product.name}" necesita pedido tras cierre | Por: ${user.full_name || user.email}`);
-    } else {
-      toast.success(`🌙 Cierre registrado — "${product.name}" | Consumo turno: ${consumed} uds | Por: ${user.full_name || user.email}`);
+      onSaved(updated);
+      setRealStock('');
+      onClose();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
     }
-
-    onSaved({ ...product, stock_en_uso: newEnUso, estado_alerta });
-    setSaving(false);
-    onClose();
-    setRealStock('');
   };
 
   return (

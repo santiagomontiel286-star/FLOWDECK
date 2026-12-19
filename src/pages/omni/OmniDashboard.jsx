@@ -1,9 +1,10 @@
 import { useOutletContext, Link } from 'react-router-dom';
+import { localDate, serverLocalDay } from '@/lib/dates';
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import {
   Package, Clock, AlertTriangle, ArrowUpRight, ArrowDownRight,
-  TrendingUp, TrendingDown, ShoppingCart, Users, ChevronRight, Zap
+  TrendingUp, TrendingDown, Users, ChevronRight, Zap
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import OnboardingBanner from '@/components/omni/OnboardingBanner';
@@ -205,7 +206,7 @@ export default function OmniDashboard() {
   const [weeklyData, setWeeklyData] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDate();
 
   useEffect(() => {
     if (!bid) return;
@@ -218,7 +219,7 @@ export default function OmniDashboard() {
       base44.entities.SaleTicket.filter({ business_id: bid }, '-created_date', 200),
     ]).then(([products, activeAlerts, movements, times, shifts, tickets]) => {
       const totalHours = times.reduce((s, r) => s + (r.total_hours || 0), 0);
-      const todayTickets = tickets.filter(t => t.created_date?.startsWith(today));
+      const todayTickets = tickets.filter(t => serverLocalDay(t.created_date) === today);
       const revenue = todayTickets.reduce((s, t) => s + (t.total_revenue || 0), 0);
       const cogs = todayTickets.reduce((s, t) => s + (t.total_cogs || 0), 0);
 
@@ -238,10 +239,10 @@ export default function OmniDashboard() {
       const last7 = Array.from({ length: 7 }, (_, i) => {
         const d = new Date();
         d.setDate(d.getDate() - (6 - i));
-        return { dateStr: d.toISOString().split('T')[0], day: dayLabels[d.getDay()], movs: 0 };
+        return { dateStr: localDate(d), day: dayLabels[d.getDay()], movs: 0 };
       });
       movements.forEach(m => {
-        const dateStr = m.created_date?.split('T')[0];
+        const dateStr = serverLocalDay(m.created_date);
         const slot = last7.find(s => s.dateStr === dateStr);
         if (slot) slot.movs += 1;
       });

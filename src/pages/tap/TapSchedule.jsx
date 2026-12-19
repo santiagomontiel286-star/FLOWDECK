@@ -29,10 +29,10 @@ export default function TapSchedule() {
     if (!bid || !email) return;
     const from = format(weekStart, 'yyyy-MM-dd');
     const to = format(addDays(weekStart, 6), 'yyyy-MM-dd');
-    base44.entities.Shift.filter({ business_id: bid, employee_email: email }).then(data => {
-      setShifts(data.filter(s => s.date >= from && s.date <= to));
-      setLoading(false);
-    });
+    base44.entities.Shift.filter({ business_id: bid, employee_email: email }, '-date', 200)
+      .then(data => setShifts(data.filter(s => s.date >= from && s.date <= to)))
+      .catch(() => setShifts([]))
+      .finally(() => setLoading(false));
   }, [bid, email]);
 
   const shiftsForDay = (day) => shifts.filter(s => s.date === format(day, 'yyyy-MM-dd'));

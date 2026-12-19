@@ -1,14 +1,13 @@
 import { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { callFunction } from '@/api/server';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
-import { Plus, Trash2, ShoppingCart, Package } from 'lucide-react';
+import { Trash2, ShoppingCart, Package } from 'lucide-react';
 import { toast } from 'sonner';
 
-export default function POSDialog({ open, onClose, products, cashControlId, businessId, onSaleCreated }) {
+export default function POSDialog({ open, onClose, products, businessId, onSaleCreated }) {
   const [items, setItems] = useState([]);
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [saving, setSaving] = useState(false);
@@ -17,13 +16,15 @@ export default function POSDialog({ open, onClose, products, cashControlId, busi
   const filteredProducts = products.filter(p => {
     const totalStock = (p.stock_sellado || 0) + (p.stock_en_uso || 0);
     const nameMatch = p.name?.toLowerCase().includes(searchProd.toLowerCase());
-    return nameMatch && totalStock > 0;
+    return nameMatch && totalStock > 0 && p.is_active !== false;
   });
 
   const addItem = (product) => {
     setItems(prev => {
       const existing = prev.find(i => i.product_id === product.id);
       if (existing) {
+        const available = (product.stock_sellado || 0) + (product.stock_en_uso || 0);
+        if (existing.qty >= available) { toast.error(`Solo quedan ${available} uds de ${product.name}`); return prev; }
         return prev.map(i => i.product_id === product.id ? { ...i, qty: i.qty + 1 } : i);
       }
       return [...prev, {
@@ -38,6 +39,9 @@ export default function POSDialog({ open, onClose, products, cashControlId, busi
   };
 
   const updateQty = (productId, qty) => {
+    const prod = products.find(p => p.id === productId);
+    const available = (prod?.stock_sellado || 0) + (prod?.stock_en_uso || 0);
+    if (qty > available) { toast.error(`Solo quedan ${available} uds`); return; }
     if (qty <= 0) {
       setItems(prev => prev.filter(i => i.product_id !== productId));
     } else {
@@ -51,117 +55,29 @@ export default function POSDialog({ open, onClose, products, cashControlId, busi
 
   const handleSell = async () => {
     if (items.length === 0) return toast.error('Añade al menos un producto');
-    setSaving(true);
-
-    // Verify stock availability
     for (const item of items) {
       const prod = products.find(p => p.id === item.product_id);
       const totalStock = (prod?.stock_sellado || 0) + (prod?.stock_en_uso || 0);
-      if (totalStock < item.qty) {
-        toast.error(`Stock insuficiente: ${item.product_name}`);
-        setSaving(false);
-        return;
-      }
+      if (totalStock < item.qty) return toast.error(`Stock insuficiente: ${item.product_name}`);
     }
-
-    // 1. Create sale ticket
-    const ticketItems = items.map(i => ({
-      ...i,
-      cogs: i.cost_price * i.qty,
-      subtotal: i.sell_price * i.qty,
-    }));
-
-    await base44.entities.SaleTicket.create({
-      business_id: businessId,
-      cash_control_id: cashControlId || '',
-      items: ticketItems,
-      total_revenue: totalRevenue,
-      total_cogs: totalCogs,
-      gross_margin: grossMargin,
-      payment_method: paymentMethod,
-    });
-
-    // 2. Discount stock atomically + create movements + check low stock
-    for (const item of items) {
-      const prod = products.find(p => p.id === item.product_id);
-      if (!prod) continue;
-
-      let remaining = item.qty;
-      let newEnUso = prod.stock_en_uso || 0;
-      let newSellado = prod.stock_sellado || 0;
-
-      // Consume from stock_en_uso first, then stock_sellado
-      if (newEnUso >= remaining) {
-        newEnUso -= remaining;
-      } else {
-        remaining -= newEnUso;
-        newEnUso = 0;
-        newSellado = Math.max(0, newSellado - remaining);
-      }
-
-      const newTotal = newEnUso + newSellado;
-      const isLow = newTotal <= (prod.min_stock || 0);
-
-      await base44.entities.Product.update(prod.id, {
-        stock_en_uso: newEnUso,
-        stock_sellado: newSellado,
-        estado_alerta: isLow,
-      });
-
-      await base44.entities.StockMovement.create({
+    setSaving(true);
+    try {
+      // El servidor recalcula precios, costes y stock: el navegador solo envía producto y cantidad.
+      const { ticket, low_stock } = await callFunction('registerSale', {
         business_id: businessId,
-        product_id: prod.id,
-        product_name: prod.name,
-        type: 'salida',
-        quantity: item.qty,
-        previous_stock: (prod.stock_en_uso || 0) + (prod.stock_sellado || 0),
-        new_stock: newTotal,
-        notes: `Venta POS · ${paymentMethod}`,
-        performed_by: 'omni-pos',
+        payment_method: paymentMethod,
+        items: items.map(i => ({ product_id: i.product_id, qty: i.qty })),
       });
-
-      // Auto purchase order if below min — check no pending PO already exists to avoid duplicates
-      if (isLow && prod.min_stock) {
-        const maxStock = prod.max_stock || prod.min_stock * 3;
-        const qtyToOrder = maxStock - newTotal;
-        if (qtyToOrder > 0) {
-          const existingPOs = await base44.entities.PurchaseOrder.filter({
-            business_id: businessId,
-            product_id: prod.id,
-            status: 'pendiente',
-          });
-          if (existingPOs.length === 0) {
-            await base44.entities.PurchaseOrder.create({
-              business_id: businessId,
-              product_id: prod.id,
-              product_name: prod.name,
-              supplier: prod.supplier || '—',
-              qty_ordered: qtyToOrder,
-              unit_cost: prod.cost_price || 0,
-              total_cost: qtyToOrder * (prod.cost_price || 0),
-              trigger: 'automatico',
-              notes: `Auto-generado: stock ${newTotal} < mínimo ${prod.min_stock}`,
-            });
-          }
-        }
-      }
+      toast.success(`Venta registrada: ${Number(ticket.total_revenue).toFixed(2)} € · Margen: ${Number(ticket.gross_margin).toFixed(2)} €`);
+      if (low_stock?.length) toast.warning(`Stock bajo: ${low_stock.join(', ')}`);
+      setItems([]);
+      onSaleCreated?.();
+      onClose();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
     }
-
-    // 3. Register as income transaction
-    await base44.entities.Transaction.create({
-      business_id: businessId,
-      type: 'income',
-      amount: totalRevenue,
-      description: `Venta POS · ${items.length} producto(s)`,
-      category: 'sales',
-      payment_method: paymentMethod,
-    });
-
-    toast.success(`Venta registrada: ${totalRevenue.toFixed(2)} € · Margen: ${grossMargin.toFixed(2)} €`);
-    setItems([]);
-    onSaleCreated?.();
-    onClose();
-    setSaving(false);
   };
 
   return (

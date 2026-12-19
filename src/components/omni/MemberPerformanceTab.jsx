@@ -24,23 +24,30 @@ export default function MemberPerformanceTab({ member, businessId }) {
     base44.entities.PerformanceNote.filter(
       { employee_email: member.user_email, business_id: businessId },
       '-created_date', 20
-    ).then(data => { setNotes(data); setLoading(false); });
+    ).then(data => setNotes(data))
+      .catch(() => setNotes([]))
+      .finally(() => setLoading(false));
   }, [member?.user_email, businessId]);
 
   const handleSave = async () => {
     if (!form.note.trim()) return toast.error('Escribe una nota');
     setSaving(true);
-    const created = await base44.entities.PerformanceNote.create({
-      ...form,
-      employee_email: member.user_email,
-      employee_name: member.full_name || member.user_email,
-      business_id: businessId,
-    });
-    setNotes(prev => [created, ...prev]);
-    setForm({ note: '', rating: 3, type: 'neutral' });
-    setShowForm(false);
-    setSaving(false);
-    toast.success('Nota añadida');
+    try {
+      const created = await base44.entities.PerformanceNote.create({
+        ...form,
+        employee_email: member.user_email,
+        employee_name: member.full_name || member.user_email,
+        business_id: businessId,
+      });
+      setNotes(prev => [created, ...prev]);
+      setForm({ note: '', rating: 3, type: 'neutral' });
+      setShowForm(false);
+      toast.success('Nota añadida');
+    } catch (err) {
+      toast.error(err.message || 'No se pudo guardar la nota');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const avgRating = notes.length > 0

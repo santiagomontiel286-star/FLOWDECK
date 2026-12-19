@@ -3,16 +3,44 @@
   "type": "object",
   "properties": {
     "title": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "update": {
+          "data.business_id": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        }
+      }
     },
     "description": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "update": {
+          "data.business_id": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        }
+      }
     },
     "assigned_to": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "update": {
+          "data.business_id": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        }
+      }
     },
     "assigned_name": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "update": {
+          "data.business_id": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        }
+      }
     },
     "priority": {
       "type": "string",
@@ -22,7 +50,14 @@
         "high",
         "urgent"
       ],
-      "default": "medium"
+      "default": "medium",
+      "rls": {
+        "update": {
+          "data.business_id": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        }
+      }
     },
     "status": {
       "type": "string",
@@ -35,7 +70,14 @@
     },
     "due_date": {
       "type": "string",
-      "format": "date"
+      "format": "date",
+      "rls": {
+        "update": {
+          "data.business_id": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        }
+      }
     },
     "department": {
       "type": "string",
@@ -44,10 +86,24 @@
         "warehouse",
         "food_beverage",
         "general"
-      ]
+      ],
+      "rls": {
+        "update": {
+          "data.business_id": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        }
+      }
     },
     "business_id": {
-      "type": "string"
+      "type": "string",
+      "rls": {
+        "update": {
+          "data.business_id": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        }
+      }
     }
   },
   "required": [
@@ -56,17 +112,26 @@
   "rls": {
     "create": {
       "data.business_id": {
-        "$in": "{{user.data.business_ids}}"
+        "$in": "{{user.data.manager_business_ids}}"
       }
     },
     "read": {
-      "data.assigned_to": "{{user.email}}"
+      "$or": [
+        {
+          "data.business_id": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        },
+        {
+          "data.assigned_to": "{{user.email}}"
+        }
+      ]
     },
     "update": {
       "$or": [
         {
           "data.business_id": {
-            "$in": "{{user.data.business_ids}}"
+            "$in": "{{user.data.manager_business_ids}}"
           }
         },
         {
@@ -76,7 +141,7 @@
     },
     "delete": {
       "data.business_id": {
-        "$in": "{{user.data.business_ids}}"
+        "$in": "{{user.data.manager_business_ids}}"
       }
     }
   }

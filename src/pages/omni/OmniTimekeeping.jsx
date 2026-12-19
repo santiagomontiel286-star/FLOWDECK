@@ -1,6 +1,8 @@
 import { useOutletContext } from 'react-router-dom';
+import { localDate } from '@/lib/dates';
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { callFunction } from '@/api/server';
 import { Clock, Search, Euro, Plus } from 'lucide-react';
 import EmptyState from '@/components/shared/EmptyState';
 import { Input } from '@/components/ui/input';
@@ -15,7 +17,7 @@ export default function OmniTimekeeping() {
   const [profiles, setProfiles] = useState({});
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
-  const [dateFilter, setDateFilter] = useState(new Date().toISOString().split('T')[0]);
+  const [dateFilter, setDateFilter] = useState(localDate());
   const [showManual, setShowManual] = useState(false);
 
   useEffect(() => {
@@ -23,7 +25,7 @@ export default function OmniTimekeeping() {
     setLoading(true);
     Promise.all([
       base44.entities.TimeRecord.filter({ business_id: bid, date: dateFilter }, '-created_date', 50),
-      base44.entities.UserProfile.filter({ primary_business_id: bid }),
+      callFunction('teamMember', { action: 'list', business_id: bid }).then(r => r.members || []).catch(() => []),
     ]).then(([recs, profs]) => {
       setRecords(recs);
       const map = {};

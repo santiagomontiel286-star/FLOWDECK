@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { Bell } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 
 export default function NotificationBell() {

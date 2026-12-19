@@ -5,8 +5,7 @@
 import { useOutletContext } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Search, Camera, Sparkles, AlertTriangle, ShoppingCart, Package } from 'lucide-react';
-import { Input } from '@/components/ui/input';
+import { Search, Camera, Sparkles, ShoppingCart } from 'lucide-react';
 import { toast } from 'sonner';
 import { getStockStatus } from '@/components/tap/inventory/StockStatusBadge';
 import ProductCard from '@/components/tap/inventory/ProductCard';
@@ -44,38 +43,50 @@ export default function TapInventory() {
 
   useEffect(() => {
     if (!bid) return;
-    base44.entities.Product.filter({ business_id: bid, is_active: true }).then(data => {
-      setProducts(data);
-      setLoading(false);
-    });
+    base44.entities.Product.filter({ business_id: bid, is_active: true })
+      .then(data => setProducts(data))
+      .catch(err => toast.error(err.message || 'No se pudo cargar el inventario'))
+      .finally(() => setLoading(false));
   }, [bid]);
 
   const patchProduct = (updated) => {
     setProducts(prev => prev.map(p => p.id === updated.id ? { ...p, ...updated } : p));
   };
 
+  const [ordering, setOrdering] = useState(false);
   const handleGenerarPedido = async () => {
-    const lowProducts = products.filter(p => p.estado_alerta || (p.stock_sellado + p.stock_en_uso) <= (p.min_stock || 0));
-    if (lowProducts.length === 0) return;
-    let created = 0;
-    for (const p of lowProducts) {
-      const needed = (p.max_stock || (p.min_stock || 0) * 2) - (p.stock_sellado + p.stock_en_uso);
-      await base44.entities.PurchaseOrder.create({
-        business_id: bid, product_id: p.id, product_name: p.name,
-        supplier: p.supplier || '',
-        qty_ordered: Math.max(1, Math.round(needed)),
-        unit_cost: p.cost_price || 0,
-        total_cost: Math.max(1, Math.round(needed)) * (p.cost_price || 0),
-        status: 'pendiente', trigger: 'manual',
-        notes: 'Pedido generado desde alerta de stock mínimo',
-      });
-      created++;
+    const lowProducts = products.filter(p => getStockStatus(p) === 'danger');
+    if (lowProducts.length === 0 || ordering) return;
+    setOrdering(true);
+    try {
+      // Evita duplicar pedidos que ya están pendientes.
+      const pending = await base44.entities.PurchaseOrder.filter({ business_id: bid, status: 'pendiente' }).catch(() => []);
+      const pendingIds = new Set(pending.map(o => o.product_id));
+      let created = 0;
+      for (const p of lowProducts) {
+        if (pendingIds.has(p.id)) continue;
+        const total = (p.stock_sellado || 0) + (p.stock_en_uso || 0);
+        const qty = Math.max(1, Math.ceil((p.max_stock || (p.min_stock || 0) * 2) - total));
+        await base44.entities.PurchaseOrder.create({
+          business_id: bid, product_id: p.id, product_name: p.name,
+          supplier: p.supplier || '',
+          qty_ordered: qty,
+          status: 'pendiente', trigger: 'manual',
+          notes: 'Solicitud generada desde Flowdeck Go por stock mínimo',
+        });
+        created++;
+      }
+      if (created === 0) toast.info('Ya hay pedidos pendientes para estos productos');
+      else toast.success(`${created} solicitud${created > 1 ? 'es' : ''} de pedido creada${created > 1 ? 's' : ''}`);
+    } catch (err) {
+      toast.error(err.message || 'No se pudo crear el pedido');
+    } finally {
+      setOrdering(false);
     }
-    toast.success(`${created} orden${created > 1 ? 'es' : ''} de pedido creada${created > 1 ? 's' : ''}`);
   };
 
   const filtered = products.filter(p =>
-    p.name.toLowerCase().includes(search.toLowerCase()) ||
+    (p.name || '').toLowerCase().includes(search.toLowerCase()) ||
     (p.sku || '').toLowerCase().includes(search.toLowerCase())
   );
 
@@ -158,6 +169,7 @@ export default function TapInventory() {
             </div>
             <button
               onClick={handleGenerarPedido}
+              disabled={ordering}
               style={{
                 display: 'flex', alignItems: 'center', gap: 5,
                 fontSize: 11, fontWeight: 600, color: '#FFF',
@@ -227,8 +239,8 @@ export default function TapInventory() {
         onClose={() => { setEntryOpen(false); setEntryPreset(null); }}
         onSaved={patchProduct}
       />
-      <OpenDialog open={!!openProd} product={openProd} bid={bid} onClose={() => setOpenProd(null)} onSaved={patchProduct} />
-      <CloseShiftDialog open={!!closeProd} product={closeProd} bid={bid} onClose={() => setCloseProd(null)} onSaved={patchProduct} />
+      <OpenDialog open={!!openProd} product={openProd} onClose={() => setOpenProd(null)} onSaved={patchProduct} />
+      <CloseShiftDialog open={!!closeProd} product={closeProd} onClose={() => setCloseProd(null)} onSaved={patchProduct} />
     </div>
   );
 }

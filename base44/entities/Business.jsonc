@@ -22,11 +22,17 @@
     },
     "network_id": {
       "type": "string",
-      "description": "ID de la red/franquicia a la que pertenece"
+      "description": "ID de la red/franquicia a la que pertenece",
+      "rls": {
+        "write": false
+      }
     },
     "owner_email": {
       "type": "string",
-      "description": "Email del Jefe/Owner principal"
+      "description": "Email del Jefe/Owner principal",
+      "rls": {
+        "write": false
+      }
     },
     "timezone": {
       "type": "string",
@@ -43,5 +49,26 @@
   },
   "required": [
     "name"
-  ]
+  ],
+  "rls": {
+    "create": false,
+    "read": {
+      "id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "update": {
+      "$and": [
+        {
+          "id": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        },
+        {
+          "data.owner_email": "{{user.email}}"
+        }
+      ]
+    },
+    "delete": false
+  }
 }

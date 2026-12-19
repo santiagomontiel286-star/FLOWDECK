@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom';
+import { Link, Outlet } from 'react-router-dom';
 import OmniSidebar from './OmniSidebar';
 import { useUserProfile } from '@/lib/useUserProfile';
 import { canAccessOmni } from '@/lib/roles';
@@ -6,56 +6,57 @@ import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import NotificationBell from '@/components/shared/NotificationBell';
 import OmniChatPanel from '@/components/omni/OmniChatPanel';
+import StatusScreen, { Spinner } from '@/components/shared/StatusScreen';
+import CreateBusinessForm from '@/components/shared/CreateBusinessForm';
+import { Button } from '@/components/ui/button';
 
 export default function OmniLayout() {
-  const { profile, loading } = useUserProfile();
+  const { profile, loading, error, refresh } = useUserProfile();
   const [alerts, setAlerts] = useState(0);
   const [businessName, setBusinessName] = useState('');
+  const bid = profile?.primary_business_id;
 
   useEffect(() => {
-    if (!profile?.primary_business_id) return;
+    if (!bid) return;
+    let cancelled = false;
     Promise.all([
-      base44.entities.StockAlert.filter({ business_id: profile.primary_business_id, status: 'activa' }),
-      base44.entities.Business.filter({ id: profile.primary_business_id }),
+      base44.entities.StockAlert.filter({ business_id: bid, status: 'activa' }),
+      base44.entities.Business.filter({ id: bid }),
     ]).then(([alertData, bizData]) => {
+      if (cancelled) return;
       setAlerts(alertData.length);
-      if (bizData[0]?.name) setBusinessName(bizData[0].name);
-    });
-  }, [profile]);
+      setBusinessName(bizData[0]?.name || '');
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [bid]);
 
-  if (loading) {
+  if (loading) return <Spinner />;
+
+  if (error || !profile) {
     return (
-      <div style={{
-        position: 'fixed', inset: 0,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: '#F7F7F5',
-      }}>
-        <div style={{
-          width: 24, height: 24, borderRadius: '50%',
-          border: '2px solid rgba(0,0,0,0.08)',
-          borderTopColor: '#0A0A0A',
-          animation: 'spin 0.7s linear infinite',
-        }} />
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-      </div>
+      <StatusScreen title="No se pudo cargar tu perfil" message={error?.message || 'Revisa tu conexión e inténtalo de nuevo.'}>
+        <Button onClick={refresh}>Reintentar</Button>
+      </StatusScreen>
     );
   }
 
-  if (!loading && profile && !canAccessOmni(profile.app_role)) {
+  if (!canAccessOmni(profile.app_role)) {
     return (
-      <div style={{
-        position: 'fixed', inset: 0,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: '#F7F7F5',
-      }}>
-        <div style={{ textAlign: 'center' }}>
-          <p style={{ fontSize: 20, fontWeight: 700, color: '#0A0A0A', fontFamily: "'Space Grotesk', sans-serif" }}>Acceso restringido</p>
-          <p style={{ marginTop: 8, fontSize: 14, color: '#6B6B6B' }}>Esta sección es solo para Managers y Jefes.</p>
-          <a href="/tap" style={{ marginTop: 16, display: 'inline-block', fontSize: 13, color: '#0A0A0A', fontWeight: 500, borderBottom: '1px solid #0A0A0A' }}>
-            Ir a Flowdeck Go →
-          </a>
+      <StatusScreen title="Acceso restringido" message="Esta sección es solo para Managers y Jefes.">
+        <Link to="/tap" style={{ fontSize: 13, color: '#0A0A0A', fontWeight: 500, borderBottom: '1px solid #0A0A0A' }}>
+          Ir a Flowdeck Go →
+        </Link>
+      </StatusScreen>
+    );
+  }
+
+  if (!bid) {
+    return (
+      <StatusScreen title="Crea tu primer negocio" message="Todavía no tienes ningún negocio asignado. Crea uno para empezar a usar OmniOps.">
+        <div className="bg-white border rounded-2xl p-5">
+          <CreateBusinessForm />
         </div>
-      </div>
+      </StatusScreen>
     );
   }
 
@@ -73,7 +74,7 @@ export default function OmniLayout() {
         }}>
           <NotificationBell />
         </div>
-        <Outlet context={{ profile, alerts }} />
+        <Outlet context={{ profile, alerts, refreshProfile: refresh }} />
       </main>
       <OmniChatPanel profile={profile} />
     </div>

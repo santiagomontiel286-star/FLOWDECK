@@ -35,7 +35,7 @@
     },
     "performed_by": {
       "type": "string",
-      "description": "Email del usuario que realiz\u00f3 el movimiento"
+      "description": "Email del usuario que realizó el movimiento"
     },
     "performed_by_role": {
       "type": "string"
@@ -48,25 +48,13 @@
     "quantity"
   ],
   "rls": {
-    "create": {
-      "data.business_id": {
-        "$in": "{{user.data.business_ids}}"
-      }
-    },
+    "create": false,
     "read": {
       "data.business_id": {
         "$in": "{{user.data.business_ids}}"
       }
     },
-    "update": {
-      "user_condition": {
-        "role": "admin"
-      }
-    },
-    "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
-    }
+    "update": false,
+    "delete": false
   }
 }

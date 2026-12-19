@@ -1,7 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { TrendingUp, TrendingDown, AlertTriangle, ShoppingBag, DollarSign, CheckCircle2, XCircle, ShoppingCart } from 'lucide-react';
+import { TrendingUp, AlertTriangle, ShoppingBag, DollarSign, CheckCircle2, XCircle, ShoppingCart } from 'lucide-react';
 
 function Row({ label, value, highlight }) {
   return (
@@ -18,8 +17,9 @@ export default function ShiftSummaryDialog({ open, onClose, summary }) {
   const {
     shiftDate, openingBalance, closingBalance, expectedBalance,
     totalRevenue, totalCogs, grossMargin, grossMarginPct,
-    discrepancy, ticketCount, lowStockAlerts, purchaseOrders,
+    discrepancy, ticketCount, lowStockAlerts, purchaseOrders, cashSales, salesByMethod,
   } = summary;
+  const METHOD_LABELS = { cash: 'Efectivo', card: 'Tarjeta', transfer: 'Transferencia', other: 'Otro' };
 
   const archeoOk = Math.abs(discrepancy) < 1;
 
@@ -39,8 +39,9 @@ export default function ShiftSummaryDialog({ open, onClose, summary }) {
             <p className="text-xs font-semibold text-muted-foreground uppercase mb-3 flex items-center gap-1.5">
               <ShoppingBag className="w-3.5 h-3.5" /> Arqueo de Caja
             </p>
-            <Row label="Saldo apertura" value={`${openingBalance?.toFixed(2)} €`} />
-            <Row label="Saldo esperado" value={`${expectedBalance?.toFixed(2)} €`} />
+            <Row label="Fondo inicial" value={`${openingBalance?.toFixed(2)} €`} />
+            {cashSales != null && <Row label="Ventas en efectivo" value={`${cashSales.toFixed(2)} €`} />}
+            <Row label="Efectivo esperado" value={`${expectedBalance?.toFixed(2)} €`} />
             <Row label="Saldo recuento" value={`${closingBalance?.toFixed(2)} €`} />
             <div className="flex justify-between items-center py-2.5 font-semibold">
               <span className="text-sm">Descuadre</span>
@@ -62,6 +63,9 @@ export default function ShiftSummaryDialog({ open, onClose, summary }) {
             </p>
             <Row label={`Tickets procesados`} value={`${ticketCount} tickets`} />
             <Row label="Ingresos brutos" value={`${totalRevenue?.toFixed(2)} €`} />
+            {salesByMethod && Object.entries(salesByMethod).map(([m, v]) => (
+              <Row key={m} label={`· ${METHOD_LABELS[m] || m}`} value={`${Number(v).toFixed(2)} €`} />
+            ))}
             <Row label="Costo mercancía vendida (COGS)" value={`−${totalCogs?.toFixed(2)} €`} />
             <Row
               label={`Margen bruto (${grossMarginPct?.toFixed(1)}%)`}

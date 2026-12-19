@@ -1,7 +1,7 @@
 import { useOutletContext } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { base44 } from '@/api/base44Client';
-import { Users, Plus, Edit2 } from 'lucide-react';
+import { callFunction } from '@/api/server';
+import { Users, Plus, Edit2, UserMinus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ROLE_LABELS } from '@/lib/roles';
 import TeamMemberModal from '@/components/omni/TeamMemberModal';
@@ -15,11 +15,27 @@ export default function OmniTeam() {
   const [editMember, setEditMember] = useState(null);
   const [showNew, setShowNew] = useState(false);
 
-  const load = () => {
-    base44.entities.UserProfile.list().then(data => {
-      setMembers(data.filter(u => u.business_ids?.includes(bid) || u.primary_business_id === bid));
+  const load = async () => {
+    setLoading(true);
+    try {
+      const { members: list } = await callFunction('teamMember', { action: 'list', business_id: bid });
+      setMembers(list || []);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
       setLoading(false);
-    });
+    }
+  };
+
+  const removeMember = async (m) => {
+    if (!window.confirm(`¿Quitar a ${m.full_name || m.user_email} de este negocio?`)) return;
+    try {
+      await callFunction('teamMember', { action: 'remove', business_id: bid, email: m.user_email });
+      toast.success('Miembro eliminado del equipo');
+      load();
+    } catch (err) {
+      toast.error(err.message);
+    }
   };
 
   useEffect(() => { if (bid) load(); }, [bid]);
@@ -62,7 +78,7 @@ export default function OmniTeam() {
                 <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${roleBadge[m.app_role] || 'bg-gray-100 text-gray-500'}`}>
                   {ROLE_LABELS[m.app_role] || 'Sin rol'}
                 </span>
-                {m.hourly_rate && (
+                {m.hourly_rate > 0 && (
                   <span className="text-xs text-muted-foreground">{m.hourly_rate}€/h</span>
                 )}
                 {m.phone && (
@@ -70,9 +86,16 @@ export default function OmniTeam() {
                 )}
               </div>
             </div>
-            <button onClick={e => { e.stopPropagation(); setEditMember(m); }} className="p-1.5 rounded-lg hover:bg-muted transition-colors shrink-0">
-              <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />
-            </button>
+            <div className="flex flex-col gap-1 shrink-0">
+              <button onClick={e => { e.stopPropagation(); setEditMember(m); }} className="p-1.5 rounded-lg hover:bg-muted transition-colors" title="Editar">
+                <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />
+              </button>
+              {m.user_email !== profile?.user_email && (
+                <button onClick={e => { e.stopPropagation(); removeMember(m); }} className="p-1.5 rounded-lg hover:bg-red-50 transition-colors" title="Quitar del equipo">
+                  <UserMinus className="w-3.5 h-3.5 text-red-400" />
+                </button>
+              )}
+            </div>
           </div>
         ))}
       </div>
@@ -81,6 +104,7 @@ export default function OmniTeam() {
         <TeamMemberModal
           member={editMember}
           businessId={bid}
+          currentProfile={profile}
           onClose={() => { setShowNew(false); setEditMember(null); }}
           onSaved={load}
         />

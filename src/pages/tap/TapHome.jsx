@@ -1,7 +1,8 @@
 import { useOutletContext, Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { Clock, Calendar, MessageSquare, AlertTriangle, ChevronRight, Package } from 'lucide-react';
+import { localDate } from '@/lib/dates';
+import { Clock, Calendar, MessageSquare, AlertTriangle, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
@@ -55,7 +56,7 @@ export default function TapHome() {
 
   useEffect(() => {
     if (!bid || !email) return;
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDate();
     Promise.all([
       base44.entities.Shift.filter({ business_id: bid, employee_email: email, date: today }),
       base44.entities.TimeRecord.filter({ business_id: bid, employee_email: email, date: today }),
@@ -65,7 +66,7 @@ export default function TapHome() {
       setTodayShifts(shifts);
       setActiveRecord(activeRecords[0] || records.find(r => r.status === 'activo') || null);
       setAlerts(stockAlerts);
-    });
+    }).catch(() => {});
   }, [bid, email]);
 
   const dayLabel = format(new Date(), "EEEE d 'de' MMMM", { locale: es });

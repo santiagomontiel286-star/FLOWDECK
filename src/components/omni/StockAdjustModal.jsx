@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { callFunction } from '@/api/server';
 import { X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 
-export default function StockAdjustModal({ product, profile, onClose, onSaved }) {
+export default function StockAdjustModal({ product, onClose, onSaved }) {
   const [type, setType] = useState('entrada');
   const [qty, setQty] = useState(1);
+  const qtyNum = Math.max(0, Math.floor(Number(qty)) || 0);
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -16,50 +17,31 @@ export default function StockAdjustModal({ product, profile, onClose, onSaved })
 
   // Adjustments apply to stock_sellado by default
   const newSellado = type === 'entrada'
-    ? (product.stock_sellado || 0) + qty
+    ? (product.stock_sellado || 0) + qtyNum
     : type === 'salida'
-      ? Math.max(0, (product.stock_sellado || 0) - qty)
-      : qty; // ajuste = set directo
+      ? Math.max(0, (product.stock_sellado || 0) - qtyNum)
+      : qtyNum; // ajuste = fija el stock sellado
   const newTotal = newSellado + (product.stock_en_uso || 0);
 
   const handleSave = async () => {
-    setSaving(true);
-    await base44.entities.Product.update(product.id, { stock_sellado: newSellado });
-    await base44.entities.StockMovement.create({
-      business_id: product.business_id,
-      product_id: product.id,
-      product_name: product.name,
-      type,
-      quantity: qty,
-      previous_stock: currentTotal,
-      new_stock: newTotal,
-      notes,
-      performed_by: profile?.user_email,
-      performed_by_role: profile?.app_role,
-    });
-
-    // Check and create alert if below min_stock
-    if (newTotal <= (product.min_stock || 0)) {
-      const existing = await base44.entities.StockAlert.filter({
-        business_id: product.business_id,
-        product_id: product.id,
-        status: 'activa',
-      });
-      if (existing.length === 0) {
-        await base44.entities.StockAlert.create({
-          business_id: product.business_id,
-          product_id: product.id,
-          product_name: product.name,
-          current_stock: newTotal,
-          min_stock: product.min_stock,
-          status: 'activa',
-        });
-      }
+    const quantity = Math.floor(Number(qty));
+    if (!Number.isFinite(quantity) || quantity < 0 || (type !== 'ajuste' && quantity < 1)) {
+      return toast.error('Indica una cantidad válida');
     }
-
-    toast.success(`Stock ajustado: ${currentTotal} → ${newTotal}`);
-    onSaved();
-    onClose();
+    if (type === 'salida' && quantity > (product.stock_sellado || 0)) {
+      return toast.error(`Solo hay ${product.stock_sellado || 0} unidades selladas`);
+    }
+    setSaving(true);
+    try {
+      await callFunction('stockOperation', { action: type, product_id: product.id, quantity, notes });
+      toast.success(`Stock ajustado: ${currentTotal} → ${newTotal}`);
+      onSaved();
+      onClose();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -103,7 +85,7 @@ export default function StockAdjustModal({ product, profile, onClose, onSaved })
 
           <div className="bg-[#F0F9F4] rounded-xl p-3 text-sm text-[#166534] border border-[#BBF7D0]">
             Nuevo stock: <span className="font-bold">{newTotal}</span> {product.unit || 'uds'}
-            {newTotal <= (product.min_stock || 0) && <span className="text-red-500 ml-2 font-medium">⚠ Bajo mínimo</span>}
+            {newTotal < (product.min_stock || 0) && <span className="text-red-500 ml-2 font-medium">⚠ Bajo mínimo</span>}
           </div>
         </div>
         <div className="px-6 py-4 border-t border-[#F0F0ED] flex gap-3">

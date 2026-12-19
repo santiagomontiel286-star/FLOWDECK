@@ -22,10 +22,10 @@ export default function OmniInventory() {
 
   const load = () => {
     if (!bid) return;
-    base44.entities.Product.filter({ business_id: bid }).then(data => {
-      setProducts(data);
-      setLoading(false);
-    });
+    base44.entities.Product.filter({ business_id: bid })
+      .then(data => setProducts(data))
+      .catch(err => toast.error(err.message || 'No se pudo cargar el inventario'))
+      .finally(() => setLoading(false));
   };
 
   useEffect(() => { load(); }, [bid]);
@@ -33,13 +33,15 @@ export default function OmniInventory() {
   // Real-time updates from Tap Work scanners
   useEffect(() => {
     const unsub = base44.entities.Product.subscribe((event) => {
+      if (event.type === 'delete') {
+        setProducts(prev => prev.filter(p => p.id !== event.id));
+        return;
+      }
       if (event.data?.business_id !== bid) return;
       if (event.type === 'update') {
         setProducts(prev => prev.map(p => p.id === event.id ? event.data : p));
       } else if (event.type === 'create') {
-        setProducts(prev => [...prev, event.data]);
-      } else if (event.type === 'delete') {
-        setProducts(prev => prev.filter(p => p.id !== event.id));
+        setProducts(prev => prev.some(p => p.id === event.id) ? prev : [...prev, event.data]);
       }
     });
     return unsub;
@@ -52,13 +54,18 @@ export default function OmniInventory() {
   );
 
   const handleDelete = async (id) => {
-    await base44.entities.Product.delete(id);
-    setProducts(prev => prev.filter(p => p.id !== id));
-    toast.success('Producto eliminado');
+    if (!window.confirm('¿Eliminar este producto? Esta acción no se puede deshacer.')) return;
+    try {
+      await base44.entities.Product.delete(id);
+      setProducts(prev => prev.filter(p => p.id !== id));
+      toast.success('Producto eliminado');
+    } catch (err) {
+      toast.error(err.message || 'No se pudo eliminar el producto');
+    }
   };
 
   const totalStock = (p) => (p.stock_sellado || 0) + (p.stock_en_uso || 0);
-  const lowStock = products.filter(p => totalStock(p) <= (p.min_stock || 0)).length;
+  const lowStock = products.filter(p => totalStock(p) < (p.min_stock || 0)).length;
 
   return (
     <div className="p-6 md:p-8 space-y-6">

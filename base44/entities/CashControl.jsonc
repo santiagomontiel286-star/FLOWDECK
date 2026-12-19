@@ -42,47 +42,13 @@
     "status"
   ],
   "rls": {
-    "create": {
-      "data.business_id": {
-        "$in": "{{user.data.business_ids}}"
-      },
-      "created_by": "{{user.email}}"
-    },
+    "create": false,
     "read": {
-      "$or": [
-        {
-          "data.business_id": {
-            "$in": "{{user.data.business_ids}}"
-          }
-        },
-        {
-          "created_by": "{{user.email}}"
-        }
-      ]
+      "data.business_id": {
+        "$in": "{{user.data.manager_business_ids}}"
+      }
     },
-    "update": {
-      "$and": [
-        {
-          "data.business_id": {
-            "$in": "{{user.data.business_ids}}"
-          }
-        },
-        {
-          "created_by": "{{user.email}}"
-        }
-      ]
-    },
-    "delete": {
-      "$and": [
-        {
-          "data.business_id": {
-            "$in": "{{user.data.business_ids}}"
-          }
-        },
-        {
-          "created_by": "{{user.email}}"
-        }
-      ]
-    }
+    "update": false,
+    "delete": false
   }
 }
