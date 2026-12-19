@@ -1,0 +1,75 @@
+{
+  "name": "PurchaseOrder",
+  "type": "object",
+  "properties": {
+    "business_id": {
+      "type": "string"
+    },
+    "product_id": {
+      "type": "string"
+    },
+    "product_name": {
+      "type": "string"
+    },
+    "supplier": {
+      "type": "string"
+    },
+    "qty_ordered": {
+      "type": "number"
+    },
+    "unit_cost": {
+      "type": "number"
+    },
+    "total_cost": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pendiente",
+        "enviado",
+        "recibido",
+        "cancelado"
+      ],
+      "default": "pendiente"
+    },
+    "trigger": {
+      "type": "string",
+      "enum": [
+        "automatico",
+        "manual"
+      ],
+      "default": "manual"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "business_id",
+    "product_id",
+    "qty_ordered"
+  ],
+  "rls": {
+    "create": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "read": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "update": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "delete": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "name": "PerformanceNote",
+  "type": "object",
+  "properties": {
+    "employee_email": {
+      "type": "string"
+    },
+    "employee_name": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "rating": {
+      "type": "number",
+      "description": "1-5"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "negative",
+        "neutral"
+      ],
+      "default": "neutral"
+    },
+    "business_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "employee_email",
+    "note"
+  ],
+  "rls": {
+    "create": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "read": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "update": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "delete": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    }
+  }
+}

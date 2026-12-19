@@ -1,0 +1,63 @@
+{
+  "name": "UserProfile",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string"
+    },
+    "full_name": {
+      "type": "string"
+    },
+    "avatar_url": {
+      "type": "string"
+    },
+    "business_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "IDs de negocios a los que pertenece"
+    },
+    "primary_business_id": {
+      "type": "string"
+    },
+    "app_role": {
+      "type": "string",
+      "enum": [
+        "jefe",
+        "manager",
+        "trabajador"
+      ],
+      "description": "jefe=acceso red completa, manager=un negocio, trabajador=solo Tap Work"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "hourly_rate": {
+      "type": "number",
+      "description": "Coste/hora para c\u00e1lculo laboral"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "user_email",
+    "app_role"
+  ],
+  "rls": {
+    "create": {
+      "data.user_email": "{{user.email}}"
+    },
+    "read": {
+      "data.user_email": "{{user.email}}"
+    },
+    "update": {
+      "data.user_email": "{{user.email}}"
+    },
+    "delete": {
+      "data.user_email": "{{user.email}}"
+    }
+  }
+}

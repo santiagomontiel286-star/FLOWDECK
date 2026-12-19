@@ -1,0 +1,75 @@
+{
+  "name": "SaleTicket",
+  "type": "object",
+  "properties": {
+    "business_id": {
+      "type": "string"
+    },
+    "cash_control_id": {
+      "type": "string",
+      "description": "ID del turno de caja al que pertenece"
+    },
+    "items": {
+      "type": "array",
+      "description": "L\u00edneas de venta: [{product_id, product_name, qty, sell_price, cost_price, cogs}]",
+      "items": {
+        "type": "object"
+      }
+    },
+    "total_revenue": {
+      "type": "number",
+      "description": "Suma de sell_price * qty"
+    },
+    "total_cogs": {
+      "type": "number",
+      "description": "Costo de mercanc\u00eda vendida en este ticket"
+    },
+    "gross_margin": {
+      "type": "number",
+      "description": "total_revenue - total_cogs"
+    },
+    "payment_method": {
+      "type": "string",
+      "enum": [
+        "cash",
+        "card",
+        "transfer",
+        "other"
+      ],
+      "default": "cash"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "performed_by": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "business_id",
+    "items",
+    "total_revenue"
+  ],
+  "rls": {
+    "create": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "read": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

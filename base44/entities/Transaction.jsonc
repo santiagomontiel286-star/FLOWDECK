@@ -1,0 +1,75 @@
+{
+  "name": "Transaction",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "income",
+        "expense"
+      ]
+    },
+    "amount": {
+      "type": "number"
+    },
+    "description": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "sales",
+        "tips",
+        "supplies",
+        "labor",
+        "rent",
+        "utilities",
+        "maintenance",
+        "other"
+      ]
+    },
+    "product_ref": {
+      "type": "string"
+    },
+    "payment_method": {
+      "type": "string",
+      "enum": [
+        "cash",
+        "card",
+        "transfer",
+        "other"
+      ],
+      "default": "cash"
+    },
+    "business_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "type",
+    "amount",
+    "category"
+  ],
+  "rls": {
+    "create": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "read": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "update": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "delete": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    }
+  }
+}

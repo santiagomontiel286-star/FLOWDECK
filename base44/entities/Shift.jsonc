@@ -1,0 +1,73 @@
+{
+  "name": "Shift",
+  "type": "object",
+  "properties": {
+    "business_id": {
+      "type": "string"
+    },
+    "employee_email": {
+      "type": "string"
+    },
+    "employee_name": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "start_time": {
+      "type": "string",
+      "description": "HH:mm"
+    },
+    "end_time": {
+      "type": "string",
+      "description": "HH:mm"
+    },
+    "role_label": {
+      "type": "string",
+      "description": "Rol/puesto para ese turno"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "programado",
+        "confirmado",
+        "completado",
+        "ausente"
+      ],
+      "default": "programado"
+    }
+  },
+  "required": [
+    "business_id",
+    "employee_email",
+    "date",
+    "start_time",
+    "end_time"
+  ],
+  "rls": {
+    "create": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "read": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "update": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "delete": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    }
+  }
+}

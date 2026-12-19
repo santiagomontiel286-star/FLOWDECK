@@ -1,0 +1,88 @@
+{
+  "name": "CashControl",
+  "type": "object",
+  "properties": {
+    "shift_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "opening_balance": {
+      "type": "number"
+    },
+    "closing_balance": {
+      "type": "number"
+    },
+    "expected_balance": {
+      "type": "number"
+    },
+    "discrepancy": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "closed"
+      ],
+      "default": "open"
+    },
+    "user_email": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "business_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "shift_date",
+    "opening_balance",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      },
+      "created_by": "{{user.email}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "data.business_id": {
+            "$in": "{{user.data.business_ids}}"
+          }
+        },
+        {
+          "created_by": "{{user.email}}"
+        }
+      ]
+    },
+    "update": {
+      "$and": [
+        {
+          "data.business_id": {
+            "$in": "{{user.data.business_ids}}"
+          }
+        },
+        {
+          "created_by": "{{user.email}}"
+        }
+      ]
+    },
+    "delete": {
+      "$and": [
+        {
+          "data.business_id": {
+            "$in": "{{user.data.business_ids}}"
+          }
+        },
+        {
+          "created_by": "{{user.email}}"
+        }
+      ]
+    }
+  }
+}
