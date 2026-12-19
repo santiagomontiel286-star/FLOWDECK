@@ -1,0 +1,56 @@
+{
+  "name": "StockAlert",
+  "type": "object",
+  "properties": {
+    "business_id": {
+      "type": "string"
+    },
+    "product_id": {
+      "type": "string"
+    },
+    "product_name": {
+      "type": "string"
+    },
+    "current_stock": {
+      "type": "number"
+    },
+    "min_stock": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "activa",
+        "resuelta",
+        "ignorada"
+      ],
+      "default": "activa"
+    },
+    "notified_staff": {
+      "type": "boolean",
+      "default": false
+    },
+    "resolved_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "business_id",
+    "product_id"
+  ],
+  "rls": {
+    "create": false,
+    "read": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "update": {
+      "data.business_id": {
+        "$in": "{{user.data.manager_business_ids}}"
+      }
+    },
+    "delete": false
+  }
+}

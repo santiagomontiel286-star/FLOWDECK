@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM"], "noEmit": true, "strict": false,
+    "allowImportingTsExtensions": true, "skipLibCheck": true, "types": [],
+    "baseUrl": "../..",
+    "paths": { "npm:@base44/sdk": ["node_modules/@base44/sdk"] }
+  },
+  "include": ["../../base44/**/*.ts"]
+}

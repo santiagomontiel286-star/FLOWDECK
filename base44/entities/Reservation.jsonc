@@ -1,0 +1,67 @@
+{
+  "name": "Reservation",
+  "type": "object",
+  "properties": {
+    "client_name": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "table_number": {
+      "type": "string"
+    },
+    "guests": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "confirmed",
+        "seated",
+        "completed",
+        "cancelled",
+        "no_show"
+      ],
+      "default": "pending"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "business_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "client_name",
+    "date",
+    "guests"
+  ],
+  "rls": {
+    "create": {
+      "data.business_id": {
+        "$in": "{{user.data.manager_business_ids}}"
+      }
+    },
+    "read": {
+      "data.business_id": {
+        "$in": "{{user.data.manager_business_ids}}"
+      }
+    },
+    "update": {
+      "data.business_id": {
+        "$in": "{{user.data.manager_business_ids}}"
+      }
+    },
+    "delete": {
+      "data.business_id": {
+        "$in": "{{user.data.manager_business_ids}}"
+      }
+    }
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "name": "Message",
+  "type": "object",
+  "properties": {
+    "sender_email": {
+      "type": "string"
+    },
+    "sender_name": {
+      "type": "string"
+    },
+    "content": {
+      "type": "string"
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "general",
+        "kitchen",
+        "bar",
+        "management"
+      ],
+      "default": "general"
+    },
+    "is_read": {
+      "type": "boolean",
+      "default": false
+    },
+    "business_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "sender_email",
+    "sender_name",
+    "content",
+    "channel"
+  ],
+  "rls": {
+    "create": {
+      "$and": [
+        {
+          "$or": [
+            {
+              "$and": [
+                {
+                  "data.business_id": {
+                    "$in": "{{user.data.business_ids}}"
+                  }
+                },
+                {
+                  "data.channel": {
+                    "$nin": [
+                      "management"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "data.business_id": {
+                "$in": "{{user.data.manager_business_ids}}"
+              }
+            }
+          ]
+        },
+        {
+          "data.sender_email": "{{user.email}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "$and": [
+            {
+              "data.business_id": {
+                "$in": "{{user.data.business_ids}}"
+              }
+            },
+            {
+              "data.channel": {
+                "$nin": [
+                  "management"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "data.business_id": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        }
+      ]
+    },
+    "update": false,
+    "delete": {
+      "$or": [
+        {
+          "data.business_id": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        },
+        {
+          "data.sender_email": "{{user.email}}"
+        }
+      ]
+    }
+  }
+}

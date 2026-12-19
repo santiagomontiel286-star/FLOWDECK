@@ -1,0 +1,205 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light only;
+    /* ── Bone & Steel palette ── */
+    --background: 40 17% 97%;          /* #F7F7F5 */
+    --foreground: 0 0% 4%;             /* #0A0A0A */
+
+    --card: 0 0% 100%;                 /* #FFFFFF */
+    --card-foreground: 0 0% 4%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 4%;
+
+    --primary: 0 0% 4%;                /* #0A0A0A */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 0 0% 95%;             /* #F2F2F2 */
+    --secondary-foreground: 0 0% 4%;
+
+    --muted: 0 0% 95%;
+    --muted-foreground: 0 0% 42%;      /* #6B6B6B */
+
+    --accent: 0 0% 94%;
+    --accent-foreground: 0 0% 4%;
+
+    --destructive: 0 72% 51%;          /* #DC2626 */
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 0 0% 91%;                /* rgba(0,0,0,0.08) approx */
+    --input: 40 17% 97%;               /* #F7F7F5 */
+    --ring: 0 0% 4%;
+
+    --radius: 0.625rem;                /* 10px */
+
+    /* Sidebar tokens */
+    --sidebar-background: 240 25% 4%;  /* #080810 */
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 47 76% 62%;
+    --sidebar-primary-foreground: 0 0% 0%;
+    --sidebar-accent: 240 25% 8%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 240 25% 9%;
+    --sidebar-ring: 47 76% 62%;
+
+    /* Semantic */
+    --success: 142 71% 60%;
+    --warning: 45 96% 56%;
+    --info: 213 94% 68%;
+  }
+
+  .dark {
+    --background: 40 17% 97%;
+    --foreground: 0 0% 4%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 4%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 4%;
+    --primary: 0 0% 4%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 95%;
+    --secondary-foreground: 0 0% 4%;
+    --muted: 0 0% 95%;
+    --muted-foreground: 0 0% 42%;
+    --accent: 0 0% 94%;
+    --accent-foreground: 0 0% 4%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 91%;
+    --input: 40 17% 97%;
+    --ring: 0 0% 4%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 0 0% 4%;
+    --sidebar-primary: 0 0% 4%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 0 0% 95%;
+    --sidebar-accent-foreground: 0 0% 4%;
+    --sidebar-border: 0 0% 91%;
+    --sidebar-ring: 0 0% 4%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-inter antialiased;
+    background-color: #F7F7F5;
+    color: #0A0A0A;
+    line-height: 1.5;
+    color-scheme: light only;
+  }
+  h1, h2, h3 {
+    @apply font-space;
+  }
+
+
+}
+
+/* Force light theme regardless of OS preference */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: light only;
+    --background: 40 17% 97%;
+    --foreground: 0 0% 4%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 4%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 4%;
+    --primary: 0 0% 4%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 95%;
+    --secondary-foreground: 0 0% 4%;
+    --muted: 0 0% 95%;
+    --muted-foreground: 0 0% 42%;
+    --accent: 0 0% 94%;
+    --accent-foreground: 0 0% 4%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 91%;
+    --input: 40 17% 97%;
+    --ring: 0 0% 4%;
+  }
+  body {
+    background-color: #F7F7F5 !important;
+    color: #0A0A0A !important;
+  }
+}
+
+@layer utilities {
+  /* ── Layout helpers ── */
+  .glass {
+    background: rgba(15,15,24,0.80);
+    backdrop-filter: blur(16px);
+    border: 0.5px solid rgba(255,255,255,0.07);
+  }
+
+  /* ── Brand gradients ── */
+  .gradient-omni {
+    background: linear-gradient(135deg, #e8c547 0%, #f0d060 100%);
+  }
+  .gradient-tap {
+    background: #e8c547;
+  }
+
+  /* ── Sidebar items ── */
+  .sidebar-item {
+    @apply flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-normal transition-all duration-150 cursor-pointer;
+    font-size: 12.5px;
+  }
+  .sidebar-item-active {
+    background: rgba(232,197,71,0.13);
+    color: #e8c547;
+  }
+  .sidebar-item-inactive {
+    color: rgba(255,255,255,0.45);
+  }
+  .sidebar-item-inactive:hover {
+    background: rgba(255,255,255,0.05);
+    color: rgba(255,255,255,0.75);
+  }
+
+  /* ── Stat / KPI cards ── */
+  .stat-card {
+    background: #FFFFFF;
+    border: 1px solid rgba(0,0,0,0.08);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+
+  /* ── Tap nav ── */
+  .tap-nav-item {
+    @apply flex flex-col items-center gap-1 flex-1 py-2 text-xs font-normal transition-colors cursor-pointer;
+  }
+
+  /* ── Tables noir ── */
+  .noir-table-header {
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.28);
+    border-bottom: 0.5px solid rgba(255,255,255,0.07);
+  }
+  .noir-row {
+    border-bottom: 0.5px solid rgba(255,255,255,0.05);
+    transition: background 0.1s;
+  }
+  .noir-row:hover {
+    background: rgba(232,197,71,0.04);
+  }
+
+  /* ── Tapwork theme (mobile) ── */
+  .tapwork-theme {
+    --primary: 47 76% 62%;
+    --primary-foreground: 0 0% 0%;
+    --background: 240 20% 4%;
+    background-color: #0a0a0f;
+  }
+}

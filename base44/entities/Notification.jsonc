@@ -1,0 +1,65 @@
+{
+  "name": "Notification",
+  "type": "object",
+  "properties": {
+    "recipient_email": {
+      "type": "string",
+      "rls": {
+        "update": false
+      }
+    },
+    "title": {
+      "type": "string",
+      "rls": {
+        "update": false
+      }
+    },
+    "message": {
+      "type": "string",
+      "rls": {
+        "update": false
+      }
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "shift_assigned",
+        "shift_changed",
+        "low_stock",
+        "task_assigned",
+        "general"
+      ],
+      "default": "general",
+      "rls": {
+        "update": false
+      }
+    },
+    "read": {
+      "type": "boolean",
+      "default": false
+    },
+    "link": {
+      "type": "string",
+      "rls": {
+        "update": false
+      }
+    }
+  },
+  "required": [
+    "recipient_email",
+    "title",
+    "message"
+  ],
+  "rls": {
+    "create": false,
+    "read": {
+      "data.recipient_email": "{{user.email}}"
+    },
+    "update": {
+      "data.recipient_email": "{{user.email}}"
+    },
+    "delete": {
+      "data.recipient_email": "{{user.email}}"
+    }
+  }
+}

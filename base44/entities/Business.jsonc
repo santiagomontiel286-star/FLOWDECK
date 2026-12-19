@@ -1,0 +1,74 @@
+{
+  "name": "Business",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nombre del negocio"
+    },
+    "logo_url": {
+      "type": "string",
+      "description": "URL del logo"
+    },
+    "address": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "industry": {
+      "type": "string",
+      "description": "Sector/industria del negocio"
+    },
+    "network_id": {
+      "type": "string",
+      "description": "ID de la red/franquicia a la que pertenece",
+      "rls": {
+        "write": false
+      }
+    },
+    "owner_email": {
+      "type": "string",
+      "description": "Email del Jefe/Owner principal",
+      "rls": {
+        "write": false
+      }
+    },
+    "timezone": {
+      "type": "string",
+      "default": "Europe/Madrid"
+    },
+    "currency": {
+      "type": "string",
+      "default": "EUR"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "create": false,
+    "read": {
+      "id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "update": {
+      "$and": [
+        {
+          "id": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        },
+        {
+          "data.owner_email": "{{user.email}}"
+        }
+      ]
+    },
+    "delete": false
+  }
+}

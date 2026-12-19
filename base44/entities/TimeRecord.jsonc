@@ -1,0 +1,82 @@
+{
+  "name": "TimeRecord",
+  "type": "object",
+  "properties": {
+    "business_id": {
+      "type": "string"
+    },
+    "employee_email": {
+      "type": "string"
+    },
+    "employee_name": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "check_in": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "check_out": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "total_hours": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "activo",
+        "completado",
+        "pendiente"
+      ],
+      "default": "pendiente"
+    },
+    "location_check_in": {
+      "type": "string"
+    },
+    "location_check_out": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "business_id",
+    "employee_email",
+    "date"
+  ],
+  "rls": {
+    "create": {
+      "data.business_id": {
+        "$in": "{{user.data.manager_business_ids}}"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.business_id": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        },
+        {
+          "data.employee_email": "{{user.email}}"
+        }
+      ]
+    },
+    "update": {
+      "data.business_id": {
+        "$in": "{{user.data.manager_business_ids}}"
+      }
+    },
+    "delete": {
+      "data.business_id": {
+        "$in": "{{user.data.manager_business_ids}}"
+      }
+    }
+  }
+}

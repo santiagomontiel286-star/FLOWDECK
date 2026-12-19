@@ -1,0 +1,108 @@
+{
+  "name": "UserProfile",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "rls": {
+        "write": false
+      }
+    },
+    "full_name": {
+      "type": "string"
+    },
+    "avatar_url": {
+      "type": "string"
+    },
+    "business_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "IDs de negocios a los que pertenece",
+      "default": [],
+      "rls": {
+        "write": false
+      }
+    },
+    "primary_business_id": {
+      "type": "string",
+      "rls": {
+        "write": false
+      }
+    },
+    "app_role": {
+      "type": "string",
+      "enum": [
+        "jefe",
+        "manager",
+        "trabajador"
+      ],
+      "description": "jefe=acceso red completa, manager=un negocio, trabajador=solo Tap Work",
+      "rls": {
+        "write": false
+      }
+    },
+    "phone": {
+      "type": "string"
+    },
+    "hourly_rate": {
+      "type": "number",
+      "description": "Coste/hora para cálculo laboral",
+      "rls": {
+        "write": false
+      }
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "rls": {
+        "write": false
+      }
+    },
+    "notes": {
+      "type": "string",
+      "description": "Notas internas del jefe (no visibles para el trabajador)",
+      "rls": {
+        "write": false,
+        "read": {
+          "$and": [
+            {
+              "data.business_ids": {
+                "$in": "{{user.data.manager_business_ids}}"
+              }
+            },
+            {
+              "data.user_email": {
+                "$ne": "{{user.email}}"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "required": [
+    "user_email",
+    "app_role"
+  ],
+  "rls": {
+    "create": false,
+    "read": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "data.business_ids": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        }
+      ]
+    },
+    "update": {
+      "data.user_email": "{{user.email}}"
+    },
+    "delete": false
+  }
+}

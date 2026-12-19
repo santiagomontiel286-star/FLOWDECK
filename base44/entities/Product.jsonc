@@ -1,0 +1,115 @@
+{
+  "name": "Product",
+  "type": "object",
+  "properties": {
+    "business_id": {
+      "type": "string",
+      "description": "ID del negocio"
+    },
+    "name": {
+      "type": "string"
+    },
+    "sku": {
+      "type": "string",
+      "description": "SKU o código de barras"
+    },
+    "category": {
+      "type": "string"
+    },
+    "unit": {
+      "type": "string",
+      "description": "Unidad de medida (kg, uds, litros...)"
+    },
+    "stock_sellado": {
+      "type": "number",
+      "default": 0,
+      "description": "Unidades cerradas/en almacén sin abrir"
+    },
+    "stock_en_uso": {
+      "type": "number",
+      "default": 0,
+      "description": "Unidades abiertas/en cocina o servicio activo"
+    },
+    "min_stock": {
+      "type": "number",
+      "default": 5,
+      "description": "Punto de pedido mínimo (stock total)"
+    },
+    "max_stock": {
+      "type": "number",
+      "description": "Stock máximo para cálculo de reposición"
+    },
+    "estado_alerta": {
+      "type": "boolean",
+      "default": false,
+      "description": "True si stock total < min_stock"
+    },
+    "last_opened_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_opened_by": {
+      "type": "string"
+    },
+    "cost_price": {
+      "type": "number",
+      "rls": {
+        "read": {
+          "data.business_id": {
+            "$in": "{{user.data.manager_business_ids}}"
+          }
+        }
+      }
+    },
+    "sell_price": {
+      "type": "number"
+    },
+    "supplier": {
+      "type": "string"
+    },
+    "location": {
+      "type": "string",
+      "description": "Ubicación en almacén"
+    },
+    "image_url": {
+      "type": "string"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "last_scanned_by": {
+      "type": "string"
+    },
+    "last_scanned_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "business_id",
+    "name"
+  ],
+  "rls": {
+    "create": {
+      "data.business_id": {
+        "$in": "{{user.data.manager_business_ids}}"
+      }
+    },
+    "read": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "update": {
+      "data.business_id": {
+        "$in": "{{user.data.manager_business_ids}}"
+      }
+    },
+    "delete": {
+      "data.business_id": {
+        "$in": "{{user.data.manager_business_ids}}"
+      }
+    }
+  }
+}

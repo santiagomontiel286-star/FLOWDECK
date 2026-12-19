@@ -1,0 +1,60 @@
+{
+  "name": "StockMovement",
+  "type": "object",
+  "properties": {
+    "business_id": {
+      "type": "string"
+    },
+    "product_id": {
+      "type": "string"
+    },
+    "product_name": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "entrada",
+        "salida",
+        "ajuste",
+        "escaneo"
+      ],
+      "description": "Tipo de movimiento"
+    },
+    "quantity": {
+      "type": "number"
+    },
+    "previous_stock": {
+      "type": "number"
+    },
+    "new_stock": {
+      "type": "number"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "performed_by": {
+      "type": "string",
+      "description": "Email del usuario que realizó el movimiento"
+    },
+    "performed_by_role": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "business_id",
+    "product_id",
+    "type",
+    "quantity"
+  ],
+  "rls": {
+    "create": false,
+    "read": {
+      "data.business_id": {
+        "$in": "{{user.data.business_ids}}"
+      }
+    },
+    "update": false,
+    "delete": false
+  }
+}
